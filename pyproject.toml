@@ -61,7 +61,7 @@ types-jsonschema = ">=4,<5"
 bandit = "^1.7.0"
 interrogate = "^1.7.0"
 mutmut = "^3.7.0"
-packaging = ">=23"
+packaging = ">=26.4"
 # Complexity gate (scripts/check_complexity.py, complexipy).
 radon = ">=6.0"
 complexipy = { version = ">=9.0.0", python = "<3.16" }
