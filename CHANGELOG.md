@@ -9,6 +9,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Development and CI tooling moves forward, folded from Dependabot
+  #186 to #190: packaging 26.4 and httpx 0.29.0 (floors raised in
+  `pyproject.toml` and `requirements/ci.in`), dulwich 1.2.22 and
+  certifi 2026.11.20 (floors raised in `requirements/build.in`; certifi
+  and packaging also move in the docs, sbom and fuzz sets), and the
+  CodeQL (4.39.5), cosign-installer (4.1.4), sbom-action (0.24.4) and
+  check-ecosystem (pain001 0.0.91) action pins. No runtime dependency
+  changes.
+
 ## [0.0.91] - 2026-11-24
 
 ### Changed
