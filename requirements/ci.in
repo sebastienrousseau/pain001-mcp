@@ -18,7 +18,7 @@ types-jsonschema>=4,<5
 bandit>=1.7.0,<2
 interrogate>=1.7.0,<2
 mutmut>=3.7.0,<4
-packaging>=23
+packaging>=26.4
 # pip-audit pulls in filelock (through cachecontrol). filelock <= 4.2.0 has
 # GHSA-9vhv-jxww-xfm5, GHSA-567q-5qvw-pf92 and GHSA-v4x8-3wr5-3wq8; the
 # floor keeps every affected release from resolving.
@@ -30,4 +30,4 @@ complexipy>=9.0.0
 # The verdict parity test drives the core's REST API in-process
 # (FastAPI's TestClient needs httpx).
 fastapi>=0.162.0
-httpx>=0.28
+httpx>=0.29.0
