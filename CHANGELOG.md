@@ -9,8 +9,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.0.92] - 2026-12-03
+
 ### Changed
 
+- `KEYS.asc` trusts a third maintainer signing key,
+  `SHA256:YW6A305mrqvkDIkp1SY4E3K3kUlgnQx3vm3pSoYfu/0`
+  (ECDSA P-256, held in Secretive on rousseau-mb-neo), which signs
+  this release's commits and tag, so `git verify-tag` against
+  `KEYS.asc` succeeds for them.
+- Release 0.0.92 in lockstep with the pain001 suite.
+- Requires pain001 0.0.92 and pain001-loader-mt101 0.0.92;
+  `poetry.lock` and the hash-pinned runtime, ci, docs and fuzz sets
+  move those two packages to 0.0.92 and pyyaml to 6.0.4, the floor
+  pain001 0.0.92 declares. Suite Consistency pins the core's
+  ecosystem check at `d1fa880`, the pain001 0.0.92 release.
 - Development and CI tooling moves forward, folded from Dependabot
   #186 to #190: packaging 26.4 and httpx 0.29.0 (floors raised in
   `pyproject.toml` and `requirements/ci.in`), dulwich 1.2.22 and
