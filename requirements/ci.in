@@ -1,4 +1,4 @@
-# SPDX-FileCopyrightText: 2026 Sebastien Rousseau <sebastian.rousseau@gmail.com>
+# SPDX-FileCopyrightText: 2026 Sebastien Rousseau <sebastienrousseau@users.noreply.github.com>
 # SPDX-License-Identifier: Apache-2.0 OR MIT
 # CI test, lint and audit toolchain on top of the runtime set, mirroring
 # [tool.poetry.group.dev.dependencies]. Hash-pinned in ci.txt so every

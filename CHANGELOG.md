@@ -9,6 +9,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.0.93] - 2026-12-04
+
+### Changed
+
+- Release 0.0.93 in lockstep with the pain001 suite.
+- Requires pain001 0.0.93 and pain001-loader-mt101 0.0.93;
+  `poetry.lock` and the hash-pinned runtime, ci, docs and fuzz sets
+  move those two packages to 0.0.93, and nothing else moves. Suite
+  Consistency pins the core's ecosystem check at `8d2058a`, the
+  pain001 0.0.93 release.
+- SPDX headers, `CITATION.cff` and the package authors field name the
+  maintainer's GitHub noreply address instead of a personal one, as
+  the core does. `KEYS.asc` is unchanged, so existing signed tags
+  still verify. `tests/test_suite_conformance.py` is the core's new
+  canonical copy, whose SPDX line changed the same way.
+
 ## [0.0.92] - 2026-12-03
 
 ### Changed
