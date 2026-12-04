@@ -11,7 +11,7 @@ dynamic = [
 ]
 
 [tool.poetry]
-version = "0.0.93"
+version = "0.0.94"
 description = "Model Context Protocol (MCP) server exposing the pain001 ISO 20022 Customer Credit Transfer Initiation library as agent tools."
 authors = ["Sebastien Rousseau <sebastienrousseau@users.noreply.github.com>"]
 readme = "README.md"
