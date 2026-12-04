@@ -828,15 +828,15 @@ packaging==26.4 \
     --hash=sha256:81383611a09c1bc0b08b76e0fd5829d7c6824c65b27a6aee339da133f4233ea2 \
     --hash=sha256:c4b671c41ddb9bf26e543c37723610d28fb6bf7affc4da17cf048d419d2c062a
     # via sphinx
-pain001==0.0.92 \
-    --hash=sha256:1778356046eac633aca1618c1538f66a444edddb4bfa9e5e7088f53379672a62 \
-    --hash=sha256:52e67a354e57a3f428cafc20717c3e0952b2c1519feccce926c3f18ecc72a6a6
+pain001==0.0.93 \
+    --hash=sha256:87678f7c3758b472e383657eb6c31604a52d4353b946cebd09f4e33677d39272 \
+    --hash=sha256:edc9b93c81c9e688469c7b70af7bfa622c40a370f6aa7a4388e2a14fc0235733
     # via
     #   -r requirements/runtime.in
     #   pain001-loader-mt101
-pain001-loader-mt101==0.0.92 \
-    --hash=sha256:a0f2609bd011e2989794331037e0c0781f254c0aed30d31537ad2ecbc0a63e28 \
-    --hash=sha256:e7a9b62827d7ba1a85e997e0f25dbc62c62d04046c289ee9aba4580998645343
+pain001-loader-mt101==0.0.93 \
+    --hash=sha256:061489d24ec11fee62ff191b463365df3f8ee3054ec935f8bf732675b74f0f88 \
+    --hash=sha256:40cf06e3c65c408494e47fe812d43286ef57c640333e81f0fa8fb6389ba56c60
     # via -r requirements/runtime.in
 pycparser==3.11 ; implementation_name != 'PyPy' and platform_python_implementation != 'PyPy' \
     --hash=sha256:51d5a8ba2be0bbe440b99d2112604c95bbbc3c2748a64260186c541e1729cd80 \
