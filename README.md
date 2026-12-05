@@ -67,7 +67,7 @@ python -m pip install pain001-mcp
 ```
 
 > **Latest release: v0.0.94**: released with pain001 0.0.94. Requires
-> pain001 0.0.93 and pain001-loader-mt101 0.0.93; the 30 MCP tools
+> pain001 0.0.94 and pain001-loader-mt101 0.0.94; the 30 MCP tools
 > behave as they did in 0.0.93.
 
 Test unreleased changes on this companion's `feat/v<next-version>` branch

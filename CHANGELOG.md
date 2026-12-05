@@ -9,7 +9,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-## [0.0.94] - Unreleased
+## [0.0.94] - 2026-12-05
+
+### Changed
+
+- Release 0.0.94 in lockstep with the pain001 suite. The 30 MCP tools
+  behave as they did in 0.0.93; nothing else changed in this
+  repository beyond the version.
+- Requires pain001 0.0.94 and pain001-loader-mt101 0.0.94;
+  `poetry.lock` and the hash-pinned runtime, ci, docs and fuzz sets
+  move those two packages to 0.0.94, and nothing else moves. Suite
+  Consistency pins the core's ecosystem check at `ab0d84c`, the
+  pain001 0.0.94 release.
 
 ## [0.0.93] - 2026-12-04
 
