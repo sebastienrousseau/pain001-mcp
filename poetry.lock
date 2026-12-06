@@ -1746,14 +1746,14 @@ files = [
 
 [[package]]
 name = "pain001"
-version = "0.0.94"
+version = "0.0.95"
 description = "Pain001 is a Python Library for Automating ISO 20022-Compliant Payment Files Using CSV Data."
 optional = false
 python-versions = "<4.0,>=3.11"
 groups = ["main"]
 files = [
-    {file = "pain001-0.0.94-py3-none-any.whl", hash = "sha256:d76c978a83efe80a8d27339676e2f97264fcd1472602a019935b83e5e6848056"},
-    {file = "pain001-0.0.94.tar.gz", hash = "sha256:16afd28c55726dc58e7fffcd095f4a482a2115aed0767f51c8d9a06fd0fb274b"},
+    {file = "pain001-0.0.95-py3-none-any.whl", hash = "sha256:45ca2dd6796b40a2f6bd9229d5f2ce4e6cd22c9255c1ff3827f9ad3ede4f05ec"},
+    {file = "pain001-0.0.95.tar.gz", hash = "sha256:362c57926a89691541c8f4ba2eaa2b91a54a203f8ee9144cf299fa6faee5f236"},
 ]
 
 [package.dependencies]
@@ -1782,18 +1782,18 @@ upload = ["paramiko (>=5.1.0,<6)"]
 
 [[package]]
 name = "pain001-loader-mt101"
-version = "0.0.94"
+version = "0.0.95"
 description = "Convert legacy SWIFT MT101 requests for transfer to ISO 20022 pain.001 flat records."
 optional = false
 python-versions = ">=3.11"
 groups = ["main"]
 files = [
-    {file = "pain001_loader_mt101-0.0.94-py3-none-any.whl", hash = "sha256:174ba52b15828323c316d50fedeeb4531f5cec83c32074cb998dbbc90bcdd390"},
-    {file = "pain001_loader_mt101-0.0.94.tar.gz", hash = "sha256:4ab970896e1f219cac907ce2d69774e1f815e76f3f9be249654659f1849f819a"},
+    {file = "pain001_loader_mt101-0.0.95-py3-none-any.whl", hash = "sha256:d013b593b9737d7dfa3929c0391227a04cad639ed6598c790271b6f11961b116"},
+    {file = "pain001_loader_mt101-0.0.95.tar.gz", hash = "sha256:6b84c7d88bad50fc11dfc80d018a9aa9d7d73bcb9e2e8ced773f45d7471f1cde"},
 ]
 
 [package.dependencies]
-pain001 = ">=0.0.94,<1"
+pain001 = ">=0.0.95,<1"
 
 [package.extras]
 dev = ["complexipy (>=8.1.0)", "interrogate (>=1.7)", "mypy (>=1.11)", "pytest (>=8)", "pytest-benchmark (>=5)", "pytest-cov (>=5)", "radon (>=6.0.1)", "ruff (>=0.6)"]
@@ -2879,4 +2879,4 @@ docs = ["jinja2", "sphinx", "sphinx_rtd_theme"]
 [metadata]
 lock-version = "2.1"
 python-versions = ">=3.11,<4.0"
-content-hash = "2b87386fb308fe06f1b6a9376324219421ed519caea4d939fc960e86a7f5adad"
+content-hash = "f57866303e1914c11b9527e87012392e7a9f8aaa43abe026292742b39b866c78"
