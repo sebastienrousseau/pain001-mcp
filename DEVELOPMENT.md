@@ -87,8 +87,11 @@ make docs SPHINXBUILD=.docs-venv/bin/sphinx-build
 - `test_benchmarks.py` holds pytest-benchmark timings and scaling
   guards; they compare a tool against itself, so they do not depend on
   runner speed.
-- `test_suite_conformance.py` is vendored, byte-identical, from the
-  suite and checksummed. Change it upstream, never here.
+- `test_suite_conformance.py` and `test_suite_conformance_tooling.py`
+  are vendored, byte-identical, from the canonical copies in
+  code-portfolio-compliance (`suite_conformance/`, rolled out with
+  `tools/suite_rollout.py`) and checksummed. Change them there, never
+  here.
 - `tests/fixtures/` holds byte-exact parser inputs (a camt.053 statement
   and a pain.002 report). They are excluded from formatting and spelling
   checks.
