@@ -18,6 +18,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   with its own canonical stamp. Every assertion is unchanged;
   `_dev_spec` is split into helpers to bring it under the complexity
   ceilings, and a new check fails if either file goes missing.
+- `tests/test_suite_conformance.py` and
+  `tests/test_suite_conformance_tooling.py` take the current canonical
+  copies from code-portfolio-compliance (`suite_conformance/`, rolled
+  out with `tools/suite_rollout.py`): their docstrings and the
+  self-check's failure message now say where to change them. No
+  assertion changes. `DEVELOPMENT.md` now say the same, and no longer
+  describe one file from one canonical set.
 
 ## [0.0.95] - 2026-12-06
 
