@@ -42,13 +42,13 @@ repos:
         entry: poetry run ruff check --fix --force-exclude
         language: system
         types: [python]
-        exclude: ^tests/test_suite_conformance\.py$
+        exclude: ^tests/test_suite_conformance.*\.py$
       - id: black
         name: black
         entry: poetry run black
         language: system
         types: [python]
-        exclude: ^tests/test_suite_conformance\.py$
+        exclude: ^tests/test_suite_conformance.*\.py$
       - id: mypy
         name: mypy
         entry: poetry run mypy pain001_mcp/
