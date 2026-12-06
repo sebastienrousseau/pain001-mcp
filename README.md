@@ -66,9 +66,9 @@
 python -m pip install pain001-mcp
 ```
 
-> **Latest release: v0.0.94**: released with pain001 0.0.94. Requires
-> pain001 0.0.94 and pain001-loader-mt101 0.0.94; the 30 MCP tools
-> behave as they did in 0.0.93.
+> **Latest release: v0.0.95**: released with pain001 0.0.95. Requires
+> pain001 0.0.95 and pain001-loader-mt101 0.0.95; the 30 MCP tools
+> behave as they did in 0.0.94.
 
 Test unreleased changes on this companion's `feat/v<next-version>` branch
 against the matching core branch.
@@ -210,7 +210,7 @@ Report vulnerabilities according to [`SECURITY.md`](SECURITY.md).
 ## Stability guarantees
 
 Versions advance in coordinated `0.0.1` steps with core. The maintainer opens
-releases; this iteration ships 0.0.94 with the family. Contract and output changes need
+releases; this iteration ships 0.0.95 with the family. Contract and output changes need
 compatibility review. No stronger platform or stability guarantee is implied.
 
 ---
