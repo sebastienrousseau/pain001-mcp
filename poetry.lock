@@ -1608,14 +1608,14 @@ files = [
 
 [[package]]
 name = "mutmut"
-version = "3.8.1"
+version = "3.10.0"
 description = "mutation testing for Python 3"
 optional = false
 python-versions = ">=3.10"
 groups = ["dev"]
 files = [
-    {file = "mutmut-3.8.1-py3-none-any.whl", hash = "sha256:e424d72c0557b6a52a721d9b71e2d18eb9590af746db0bbad50b71e8d4d8ed78"},
-    {file = "mutmut-3.8.1.tar.gz", hash = "sha256:9fb7cfc23caabff22a938e33b8d34317f5fa79b1deab82642cd5e014f3f400aa"},
+    {file = "mutmut-3.10.0-py3-none-any.whl", hash = "sha256:b97a9de08e33c1548ab74abdb23c04536ed6ea11a73cea5951e05dcca24758bb"},
+    {file = "mutmut-3.10.0.tar.gz", hash = "sha256:2448fb3ce300a8d54d5e01a088f41bc573b216ab23a9f1b07a7514968e84ef14"},
 ]
 
 [package.dependencies]
@@ -2879,4 +2879,4 @@ docs = ["jinja2", "sphinx", "sphinx_rtd_theme"]
 [metadata]
 lock-version = "2.1"
 python-versions = ">=3.11,<4.0"
-content-hash = "f57866303e1914c11b9527e87012392e7a9f8aaa43abe026292742b39b866c78"
+content-hash = "682f91e79a327e92ddf6af1e95ea72f92d68d45a2656fc83129f91afeb26b05f"

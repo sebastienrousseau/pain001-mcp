@@ -60,7 +60,7 @@ mypy = ">=1.11,<3.0"
 types-jsonschema = ">=4,<5"
 bandit = "^1.7.0"
 interrogate = "^1.7.0"
-mutmut = "^3.7.0"
+mutmut = "^3.10.0"
 packaging = ">=26.4"
 # Complexity gate (scripts/check_complexity.py, complexipy).
 radon = ">=6.0"
