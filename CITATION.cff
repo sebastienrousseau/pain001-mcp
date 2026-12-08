@@ -12,8 +12,8 @@ authors:
   - family-names: Rousseau
     given-names: Sebastien
     email: sebastienrousseau@users.noreply.github.com
-version: "0.0.95"
-date-released: "2026-12-06"
+version: "0.0.96"
+date-released: "2026-12-08"
 license: "Apache-2.0 OR MIT"
 repository-code: "https://github.com/sebastienrousseau/pain001-mcp"
 url: "https://pain001.com"
