@@ -9,8 +9,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.0.96] - 2026-12-08
+
 ### Changed
 
+- Release 0.0.96 in lockstep with the pain001 suite. The 30 MCP tools
+  behave as they did in 0.0.95; the package code is unchanged beyond
+  the version.
+- Requires pain001 0.0.96 and pain001-loader-mt101 0.0.96. Suite
+  Consistency pins the core's ecosystem check at `54a865e`, the
+  pain001 0.0.96 release.
+- `poetry.lock` and the hash-pinned sets move the two suite packages
+  to 0.0.96 and lxml to 6.2.1, the floor core 0.0.96's `fast` extra
+  requires. Dependabot #199 to #206 are folded in: cryptography
+  51.0.1 (with cffi 2.1.1), fastapi 0.165.2, opentelemetry-api
+  1.46.1 and mutmut 3.10.0 raise their floors in `pyproject.toml`;
+  filelock 4.3.3, virtualenv 21.16.0 and soupsieve 4.1.4 raise theirs
+  in `requirements/*.in`; docs-lint and mcp-inspect take
+  actions/setup-node 7.2.0.
 - The shared suite conformance file is split by theme into
   `tests/test_suite_conformance.py` (versioning, the coverage gate, the
   Python floor) and `tests/test_suite_conformance_tooling.py` (shipped
