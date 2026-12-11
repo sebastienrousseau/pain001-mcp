@@ -32,7 +32,7 @@ Open a feature request at
 <https://github.com/sebastienrousseau/pain001-mcp/issues/new>. New MCP
 tools, resources, and prompts on top of the
 [`pain001`](https://github.com/sebastienrousseau/pain001) public API are
-especially welcome — see [ARCHITECTURE.md](ARCHITECTURE.md) for the
+especially welcome: see [ARCHITECTURE.md](ARCHITECTURE.md) for the
 extension points and [ROADMAP.md](ROADMAP.md) for what's planned.
 
 ## Security

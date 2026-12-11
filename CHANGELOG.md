@@ -9,6 +9,35 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.0.98] - 2026-12-11
+
+### Changed
+
+- Upgrade `README.md` (via `docs/readme-template.md` and
+  `docs/readme-values.json`) to full portfolio and MCP Server Standard
+  compliance: serve the dedicated `pain001-mcp.svg` logo and
+  `demo-0.0.98.gif` from `cloudcdn.pro`, align the seven-badge header
+  (including the manual root URL and Glama score badge), list all 14
+  repositories in the `pain001` ecosystem table, expand `Capabilities at a
+  glance` to seven rows covering all 24 MCP tools, expand `Features` and
+  `When not to use pain001-mcp`, and append the canonical copyright notice
+  above the MCP Registry marker.
+- Synchronize release metadata to `0.0.98` across `pyproject.toml`,
+  `pain001_mcp/__init__.py`, `CITATION.cff`, `glama.json`, `server.json`,
+  `pkg/` packaging recipes, `.github/ISSUE_TEMPLATE/bug_report.yml`, and
+  `releases/v0.0.98.md`, retaining `pain001 >= 0.0.97` and
+  `pain001-loader-mt101 >= 0.0.97` compatibility floors until lockstep
+  suite publication.
+
+### Fixed
+
+- Remove unpinned `pip3 install --no-deps` from `.clusterfuzzlite/build.sh`
+  in favour of `PYTHONPATH` plus `compile_python_fuzzer --paths` after
+  hash-pinned `requirements/runtime.txt` installation (OpenSSF Scorecard
+  `Pinned-Dependencies`).
+- Remove unused `_SCHEME_PROFILE_LIST` module constant in
+  `pain001_mcp/_common.py` (CodeQL `py/unused-global-variable`).
+
 ## [0.0.97] - 2026-12-11
 
 ### Added
@@ -930,7 +959,7 @@ Brings this repository onto the **suite conformance gate**.
 
 ### Added
 
-- **`benches/bench_generate.py`** — a payroll run is thousands of
+- **`benches/bench_generate.py`** - a payroll run is thousands of
   records submitted once, under a cut-off, by a job that must not still
   be running when the window closes.
 
@@ -938,7 +967,7 @@ Brings this repository onto the **suite conformance gate**.
   `us/record` settles around 15–25 us, and the one-record row is almost
   entirely fixed cost rather than a scaling signal.
 
-  **`validate_records` costs up to 4.6x `generate_message`** — and that
+  **`validate_records` costs up to 4.6x `generate_message`** - and that
   is worth a second look. `generate_message` XSD-validates its own output
   before returning, so the standalone validator being several times
   dearer means the two are not doing the same work. Either the extra is
@@ -950,12 +979,12 @@ Brings this repository onto the **suite conformance gate**.
   interpreter, because the XSD compiles once per process and a mean hides
   it entirely.
 
-  Nothing asserts a timing threshold — wall-clock is not comparable
+  Nothing asserts a timing threshold - wall-clock is not comparable
   between machines, and a flaky performance gate teaches people to ignore
   red. CI runs `--quick`, so a benchmark that stops compiling fails the
   build rather than rotting into a file that reads as verified.
 
-- **`tests/test_suite_conformance.py`** — invariants shared by every
+- **`tests/test_suite_conformance.py`** - invariants shared by every
   repository in the suite, vendored from one canonical copy and
   checksummed by its own test.
 
@@ -968,8 +997,8 @@ Brings this repository onto the **suite conformance gate**.
   generated, and the suite uses three different line lengths.
 
 - **The `pain001` floor moves to `>=0.0.62`**, matching this package's
-  own version. Nothing here requires 0.0.62 — the `fast` extra it
-  depends on has existed since 0.0.61 — so this is alignment rather than
+  own version. Nothing here requires 0.0.62 - the `fast` extra it
+  depends on has existed since 0.0.61 - so this is alignment rather than
   a technical requirement: the suite ships one version number, and a
   member requiring an older core than it ships reads as an
   inconsistency even when it resolves fine.
@@ -999,7 +1028,7 @@ Brings this repository onto the **suite conformance gate**.
 
   **This corrects a decision from 0.0.61**, where the load was left
   uncached because it costs 0.18ms against ~92ms for a 200-record
-  `generate_message` — 0.2% of the work. The arithmetic was right and
+  `generate_message` - 0.2% of the work. The arithmetic was right and
   the comparison was wrong: `generate_message` is not what those
   milliseconds are a fraction of when a model is calling the discovery
   tools repeatedly.
@@ -1029,7 +1058,7 @@ Suite release with `pain001` 0.0.61.
 
 - **Depends on `pain001[fast]`** rather than plain `pain001`. The
   speed-up above only happens when `lxml` is present, and an MCP server
-  answering repeated tool calls is exactly the workload that wants it —
+  answering repeated tool calls is exactly the workload that wants it -
   leaving it to whatever happens to be installed would mean a server
   silently running 6x slower. Measured both ways to confirm that is what
   the extra buys.
@@ -1054,7 +1083,7 @@ the same drift that check exists to catch.
 The `pain001>=0.0.55` floor is deliberately unchanged. The core's 0.0.60
 changes are the SPDX licence headers, the plugin registration of the
 bundled schemes and writer, and a pygls 1.x -> 2.x migration confined to
-`pain001.lsp.server` — none of which this package imports. It uses
+`pain001.lsp.server` - none of which this package imports. It uses
 `pain001.async_adapter` and `pain001.constants`, whose public surface is
 byte-identical between 0.0.59 and 0.0.60 apart from the version string.
 Raising a floor without a reason only narrows what users can resolve.
@@ -1080,7 +1109,7 @@ reports.
 - Dependency updates: `cyclonedx-bom` 7.3.1, `ruff` 0.16.2, `mypy`
   2.3.0, `pain001-loader-mt101` 0.0.2, the base image to
   `python:3.14-slim`, and the grouped GitHub Actions bump (#28-#33).
-- Dependabot config repaired — an invalid key meant github-actions
+- Dependabot config repaired - an invalid key meant github-actions
   updates were never grouped (#27).
 
 ## [0.0.58] - 2026-07-30
@@ -1107,9 +1136,9 @@ an upstream security fix; no API changes.
 ## [0.0.56] - 2026-07-16
 
 The **LLM-ergonomic generate** cut. Driven by a real Claude Code
-transcript in which the natural first-try call — `amount`/`currency`
+transcript in which the natural first-try call - `amount`/`currency`
 keys, a bare `YYYY-MM-DD` date, a JSON boolean `batch_booking`, no
-`nb_of_txs` — needed 5+ retries through the iso20022-mcp gateway.
+`nb_of_txs` - needed 5+ retries through the iso20022-mcp gateway.
 Requires pain001 >= 0.0.54.
 
 ### Added
@@ -1145,7 +1174,7 @@ coexistence cutover. 16 tools become 17; no other API changes.
 ### Added
 
 - **`convert_mt101` tool.** Converts a legacy SWIFT **MT101** (*Request
-  for Transfer*) message into pain.001-ready flat records — one record
+  for Transfer*) message into pain.001-ready flat records - one record
   per sequence-B transaction, since an MT101 can request many transfers
   in a single message. The output feeds straight into `validate_records`
   / `validate_payment_scheme` and `generate_message` to emit
@@ -1160,7 +1189,7 @@ coexistence cutover. 16 tools become 17; no other API changes.
 The **discoverability** cut. Registers `pain001-mcp` with the official
 Model Context Protocol Registry, adds MCP-spec conformance CI, and
 positions the server as part of the ISO 20022 MCP Suite. No functional
-or API changes — the same 16 tools, 1 resource, and 1 prompt as
+or API changes - the same 16 tools, 1 resource, and 1 prompt as
 v0.0.53.
 
 ### Added

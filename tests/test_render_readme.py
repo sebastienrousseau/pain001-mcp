@@ -38,6 +38,9 @@ def test_every_readme_image_is_an_absolute_url():
     assert all(
         urlparse(s).hostname != "raw.githubusercontent.com" for s in sources
     )
+    assert (
+        "https://cloudcdn.pro/pain001-mcp/v1/logos/pain001-mcp.svg" in sources
+    ), sources
     assert any(
         source.startswith("https://cloudcdn.pro/pain001-mcp/v1/images/demo-")
         and source.endswith(".gif")
