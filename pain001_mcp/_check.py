@@ -49,19 +49,13 @@ _PRESETS = _presets()
 _XmlContent = Annotated[
     str,
     Field(
-        description=(
-            "The full pain.001 or pain.008 document as XML text (not a file "
-            "path), at most 10 MiB."
-        )
+        description="Full pain.001 or pain.008 XML text (not a path, <= 10 MiB)."
     ),
 ]
 _Schematron = Annotated[
     str | None,
     Field(
-        description=(
-            "Optional Schematron rulebook preset: one of "
-            f"{', '.join(_PRESETS)}. A path is not accepted."
-        ),
+        description="Optional Schematron rulebook preset (see enum).",
         json_schema_extra={"enum": _PRESETS} if _PRESETS else None,
     ),
 ]

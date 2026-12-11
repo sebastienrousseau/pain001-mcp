@@ -40,6 +40,7 @@ __all__ = [
     "MCPServer",
     "UserMessage",
     "build_server",
+    "compact_catalogue",
     "result_content",
     "result_is_error",
     "result_structured",
@@ -160,3 +161,81 @@ def result_is_error(result: Any) -> bool:
     if hasattr(result, "is_error"):  # mcp >= 2
         return bool(result.is_error)
     return bool(getattr(result, "isError", False))
+
+
+def _strip_input_titles(node: Any) -> Any:
+    """Drop redundant pydantic ``title`` and ``additionalProperties: true`` keys."""
+    if isinstance(node, dict):
+        return {
+            key: _strip_input_titles(val)
+            for key, val in node.items()
+            if key != "title"
+            and not (key == "additionalProperties" and val is True)
+        }
+    if isinstance(node, list):
+        return [_strip_input_titles(item) for item in node]
+    return node
+
+
+def _resolve_output_ref(
+    ref: str, defs: dict[str, Any], depth: int
+) -> dict[str, Any]:
+    """Inline a top-level ``$ref`` or collapse nested references to object."""
+    ref_name = ref.rsplit("/", 1)[-1]
+    if depth >= 1 or ref_name not in defs:
+        return {"type": "object"}
+    resolved: dict[str, Any] = _clean_output_node(
+        defs[ref_name], defs, depth + 1
+    )
+    return resolved
+
+
+def _clean_output_dict(
+    node: dict[str, Any], defs: dict[str, Any], depth: int
+) -> dict[str, Any]:
+    """Strip metadata keys and collapse free-form nested dicts."""
+    if "$ref" in node:
+        return _resolve_output_ref(str(node["$ref"]), defs, depth)
+    if (
+        depth >= 1
+        and node.get("type") == "object"
+        and "properties" not in node
+    ):
+        return {"type": "object"}
+    skip = {"title", "description", "$defs"}
+    return {
+        key: _clean_output_node(
+            val, defs, depth + (1 if key == "properties" else 0)
+        )
+        for key, val in node.items()
+        if key not in skip
+    }
+
+
+def _clean_output_node(node: Any, defs: dict[str, Any], depth: int = 0) -> Any:
+    """Compact an output JSON Schema node while preserving structural keys."""
+    if isinstance(node, list):
+        return [_clean_output_node(item, defs, depth) for item in node]
+    if isinstance(node, dict):
+        return _clean_output_dict(node, defs, depth)
+    return node
+
+
+def compact_catalogue(server: Any) -> None:
+    """Trim registered tool descriptions and schemas to selection essentials.
+
+    Keeps every tool within passmcp's 500-token per-tool and 10,000-token
+    catalogue budgets while retaining full Python docstrings for Sphinx.
+    """
+    manager = getattr(server, "_tool_manager", None)
+    tools: dict[str, Any] = getattr(manager, "_tools", {})
+    for tool in tools.values():
+        lead = (tool.description or "").strip().split("\n\n")[0]
+        tool.description = " ".join(lead.split())
+        tool.parameters = _strip_input_titles(tool.parameters)
+        meta = getattr(tool, "fn_metadata", None)
+        out_schema = getattr(meta, "output_schema", None)
+        if meta is not None and isinstance(out_schema, dict):
+            defs = out_schema.get("$defs", {})
+            meta.output_schema = _clean_output_node(out_schema, defs)
+            tool.__dict__.pop("output_schema", None)

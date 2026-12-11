@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2023-2026 Sebastien Rousseau <sebastienrousseau@users.noreply.github.com>
 # SPDX-License-Identifier: Apache-2.0 OR MIT
 
-"""Discovery tools: message types, fields, schemas, templates, formats.
+"""Discovery tools: message types, schemas, required fields, templates, formats.
 
 Also the ``pain001://schema/{message_type}`` resource and the
 ``build_payment_batch`` prompt, which point an agent at these tools.
@@ -9,10 +9,11 @@ Also the ``pain001://schema/{message_type}`` resource and the
 
 import csv
 import io
-from typing import cast
+from typing import Annotated, Literal, cast
 
 from pain001.constants import valid_xml_types
 from pain001.templates import DEFAULT_TEMPLATE_REGISTRY
+from pydantic import Field
 
 from pain001_mcp._common import (
     _check_message_type,
@@ -20,7 +21,7 @@ from pain001_mcp._common import (
     _MessageType,
     _template_dir,
 )
-from pain001_mcp._shapes import SchemaResult, TemplateResult
+from pain001_mcp._shapes import SchemaResult
 
 # Data formats the underlying ``pain001`` library can load. Surfaces what an
 # agent can offer the user without poking the filesystem.
@@ -40,6 +41,18 @@ _SUPPORTED_FORMATS = [
     },
 ]
 
+_SchemaSection = Annotated[
+    Literal["schema", "required", "columns"],
+    Field(
+        description=(
+            "Which view of the message type's input contract to return: "
+            "'schema' (default) for the full JSON Schema with types and "
+            "constraints, 'required' for only the mandatory field names, "
+            "or 'columns' for the ordered CSV template column headers."
+        )
+    ),
+]
+
 
 def _display_name(message_type: str) -> str:
     """Return the core's ISO 20022 name for a type, else the type itself.
@@ -57,16 +70,27 @@ def _display_name(message_type: str) -> str:
         return message_type
 
 
+def _template_columns(message_type: str) -> list[str]:
+    """Read the bundled CSV header row for a canonical message type."""
+    sample = _template_dir(message_type) / "template.csv"
+    if not sample.is_file():
+        raise ValueError(f"No bundled CSV template for {message_type}")
+    reader = csv.reader(io.StringIO(sample.read_text(encoding="utf-8")))
+    return list(next(reader, []))
+
+
 def list_message_types() -> list[dict]:
     """List every supported ISO 20022 pain message type and its human name.
 
     Use this first, before any generation or validation call, to discover
-    the exact ``message_type`` strings this server accepts. Returns
-    message-type codes and display names only; use ``get_required_fields``
-    or ``get_input_schema`` to inspect fields or schemas.
+    the exact ``message_type`` strings this server accepts (for example
+    ``'pain.001.001.09'`` or ``'pain.008.001.08'``). Returns message-type
+    codes and display names only; pass a ``message_type`` to
+    ``get_input_schema`` to inspect its schema, required fields or CSV
+    columns, or call ``list_supported_formats`` for file-loader formats.
 
     Returns a list of ``{"message_type": ..., "name": ...}`` dictionaries,
-    one per supported message type (e.g. ``pain.001.001.09``).
+    one per supported message type.
     """
     return [
         {"message_type": mt, "name": _display_name(mt)}
@@ -74,67 +98,49 @@ def list_message_types() -> list[dict]:
     ]
 
 
-def get_required_fields(message_type: _MessageType) -> list[str]:
-    """List only the required input field names for a pain message type.
+def get_input_schema(
+    message_type: _MessageType,
+    section: _SchemaSection = "schema",
+) -> SchemaResult:
+    """Inspect a message type's input contract: JSON Schema, required fields, or CSV columns.
 
-    Use this for a quick checklist of the mandatory columns before building
-    records. When you need full type/format constraints (not just which
-    fields are required), call ``get_input_schema`` instead.
+    Use this to learn a message type's flat-record contract before building
+    rows (e.g. ``message_type='pain.001.001.09'``):
 
-    Args:
-        message_type: A supported ISO 20022 pain message type.
-    """
-    try:
-        schema = _load_schema(message_type)
-        required = schema.get("required", [])
-        return list(required)
-    except ValueError as exc:
-        return [f"error: {exc}"]
+    * ``section='schema'`` (default): full JSON Schema (properties, types,
+      patterns, required list).
+    * ``section='required'``: ``{"message_type", "required"}`` listing only
+      the mandatory field names.
+    * ``section='columns'``: ``{"message_type", "columns"}`` listing the
+      ordered header columns from the bundled ``template.csv`` sample.
 
-
-def get_input_schema(message_type: _MessageType) -> SchemaResult:
-    """Return the full JSON Schema for a message type's flat input record.
-
-    Use this to learn every field, its type, and its constraints before
-    assembling records, or to drive a form/UI. For just the required-field
-    names use ``get_required_fields``; to actually check records against
-    this schema use ``validate_records``.
+    To check actual records against this contract, call ``validate_records``.
 
     Args:
         message_type: A supported ISO 20022 pain message type.
-    """
-    try:
-        return cast(SchemaResult, _load_schema(message_type))
-    except ValueError as exc:
-        return {"error": str(exc)}
-
-
-def inspect_template(message_type: _MessageType) -> TemplateResult:
-    """Return the CSV column headers the message type's bundled template uses.
-
-    Use this to see the exact column order for hand-building a CSV before
-    ``generate_message_from_file``. This returns column *names* from the
-    bundled sample; for the typed JSON contract (types, required flags) use
-    ``get_input_schema``.
-
-    Mirrors the in-tree ``pain001.mcp.server.inspect_template`` tool so an
-    agent can introspect the column layout before assembling rows.
-
-    Args:
-        message_type: A supported ISO 20022 pain message type.
+        section: ``'schema'`` (default), ``'required'`` or ``'columns'``.
 
     Returns:
-        ``{"message_type": str, "columns": list[str]}`` or
-        ``{"error": ...}`` if the type is unsupported or no template ships.
+        A ``SchemaResult`` object for the requested section, or
+        ``{"error": ...}`` when the message type, template or section is
+        unsupported.
     """
     try:
-        message_type = _check_message_type(message_type)
-        sample = _template_dir(message_type) / "template.csv"
-        if not sample.is_file():
-            raise ValueError(f"No bundled CSV template for {message_type}")
-        reader = csv.reader(io.StringIO(sample.read_text(encoding="utf-8")))
-        columns = next(reader, [])
-        return {"message_type": message_type, "columns": list(columns)}
+        if section == "schema":
+            return cast(SchemaResult, _load_schema(message_type))
+        canonical = _check_message_type(message_type)
+        if section == "required":
+            required = _load_schema(canonical).get("required", [])
+            return {"message_type": canonical, "required": list(required)}
+        if section == "columns":
+            return {
+                "message_type": canonical,
+                "columns": _template_columns(canonical),
+            }
+        raise ValueError(
+            f"Unsupported schema section: {section!r} "
+            "(expected 'schema', 'required' or 'columns')"
+        )
     except ValueError as exc:
         return {"error": str(exc)}
 
@@ -142,10 +148,10 @@ def inspect_template(message_type: _MessageType) -> TemplateResult:
 def list_supported_formats() -> list[dict]:
     """List the on-disk data formats the pain001 loader can read.
 
-    Use this to tell a user which file types they may supply to
-    ``generate_message_from_file``. This lists *data-source* formats (CSV,
-    SQLite, …); for the list of ISO 20022 *message* types call
-    ``list_message_types`` instead.
+    Use this to tell a user which file extensions they may supply to
+    ``generate_message_from_file`` (e.g. ``.csv``, ``.db``, ``.json``).
+    This lists data-source formats; for ISO 20022 message types call
+    ``list_message_types``.
 
     Returns a list of ``{"id", "name", "extension"}`` dictionaries
     covering CSV, SQLite, JSON, JSONL, and Parquet (the last requires the
@@ -187,9 +193,11 @@ def build_payment_batch(
     """
     return (
         f"Help me build a compliant {message_type} batch. First call "
-        f"inspect_template('{message_type}') for the column layout, "
-        "then call get_required_fields and get_input_schema for the "
-        "typed contract. Assemble one dict per payment, validate them "
-        "with validate_records (and validate_payment_scheme for SEPA), "
+        f"get_input_schema('{message_type}', section='columns') for the "
+        "column layout, then call "
+        f"get_input_schema('{message_type}', section='required') and "
+        f"get_input_schema('{message_type}') for the typed contract. "
+        "Assemble one dict per payment, validate them with "
+        "validate_records (and validate_payment_scheme for SEPA), "
         "then call generate_message to produce the XML."
     )

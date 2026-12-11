@@ -1,13 +1,6 @@
 # SPDX-FileCopyrightText: 2026 Sebastien Rousseau <sebastienrousseau@users.noreply.github.com>
 # SPDX-License-Identifier: Apache-2.0 OR MIT
-"""Tests for ``list_scheme_profiles``.
-
-The tool lists the scheme profiles the core ships, so an agent can pick
-one before it calls ``validate_payment_scheme``. Every field comes from
-the core: the names from ``PROFILES``, the descriptions from the scheme
-plugin registry, and the rule prefix and sources from the rail or
-purpose mandate behind a profile. Nothing is restated here.
-"""
+"""Tests for scheme profile listing via ``validate_payment_scheme()``."""
 
 from __future__ import annotations
 
@@ -23,12 +16,12 @@ from pain001_mcp import _schemes
 
 def _by_name() -> dict[str, dict]:
     """Return the listed profiles keyed by name."""
-    return {p["name"]: p for p in server.list_scheme_profiles()["profiles"]}
+    return {p["name"]: p for p in server.validate_payment_scheme()["profiles"]}
 
 
 def test_lists_every_core_profile_in_order() -> None:
     """One entry per profile in ``PROFILES``, sorted, with the count."""
-    result = server.list_scheme_profiles()
+    result = server.validate_payment_scheme()
     names = [p["name"] for p in result["profiles"]]
     assert names == sorted(PROFILES)
     assert result["count"] == len(PROFILES)
@@ -36,7 +29,7 @@ def test_lists_every_core_profile_in_order() -> None:
 
 def test_every_entry_has_exactly_the_documented_keys() -> None:
     """name, description, rule_prefix and sources; nothing else."""
-    for entry in server.list_scheme_profiles()["profiles"]:
+    for entry in server.validate_payment_scheme()["profiles"]:
         assert set(entry) == {"name", "description", "rule_prefix", "sources"}
 
 
@@ -79,14 +72,15 @@ def test_a_profile_without_a_registered_plugin_has_no_description(
 ) -> None:
     """A profile the registry does not list (disabled) is still named."""
     monkeypatch.setattr(_schemes.scheme_registry, "get_scheme", lambda n: None)
-    entries = server.list_scheme_profiles()["profiles"]
+    entries = server.validate_payment_scheme()["profiles"]
     assert {e["description"] for e in entries} == {""}
 
 
 def test_the_tool_is_registered_read_only() -> None:
     """It is listed with the pure-read annotations."""
     tools = {t.name: t for t in asyncio.run(server.server.list_tools())}
-    # by_alias reads the camelCase names on both SDK majors.
-    hints = tools["list_scheme_profiles"].annotations.model_dump(by_alias=True)
+    hints = tools["validate_payment_scheme"].annotations.model_dump(
+        by_alias=True
+    )
     assert hints["readOnlyHint"] is True
     assert hints["openWorldHint"] is False

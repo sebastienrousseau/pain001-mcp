@@ -51,8 +51,6 @@ from pain001_mcp import __version__, _cli
 from pain001_mcp._catalogue import (
     build_payment_batch,
     get_input_schema,
-    get_required_fields,
-    inspect_template,
     list_message_types,
     list_supported_formats,
     schema_resource,
@@ -66,19 +64,17 @@ from pain001_mcp._common import (
     _PURE_READ,
 )
 from pain001_mcp._corpus import (
-    get_corpus_coverage,
     get_corpus_file,
-    get_corpus_provenance,
     list_corpus_files,
 )
-from pain001_mcp._faces import list_faces, project_face
+from pain001_mcp._faces import project_face
 from pain001_mcp._generate import (
     generate_message,
     generate_message_async,
     generate_message_from_file,
     validate_xml_against_schema,
 )
-from pain001_mcp._mcp_compat import build_server
+from pain001_mcp._mcp_compat import build_server, compact_catalogue
 from pain001_mcp._records import (
     convert_mt101,
     migrate_records,
@@ -89,7 +85,6 @@ from pain001_mcp._records import (
 )
 from pain001_mcp._replies import parse_camt053, parse_pain002
 from pain001_mcp._schemes import (
-    list_scheme_profiles,
     simulate_payment_batch,
     validate_payment_scheme,
 )
@@ -103,16 +98,10 @@ __all__ = [
     "generate_message",
     "generate_message_async",
     "generate_message_from_file",
-    "get_corpus_coverage",
     "get_corpus_file",
-    "get_corpus_provenance",
     "get_input_schema",
-    "get_required_fields",
-    "inspect_template",
     "list_corpus_files",
-    "list_faces",
     "list_message_types",
-    "list_scheme_profiles",
     "list_supported_formats",
     "main",
     "migrate_records",
@@ -148,12 +137,10 @@ server.prompt(title="Build a compliant payment batch")(build_payment_batch)
 server.tool(title="List pain message types", annotations=_PURE_READ)(
     list_message_types
 )
-server.tool(title="Get required fields", annotations=_PURE_READ)(
-    get_required_fields
-)
-server.tool(title="Get input JSON Schema", annotations=_PURE_READ)(
-    get_input_schema
-)
+server.tool(
+    title="Get input schema, required fields or CSV columns",
+    annotations=_PURE_READ,
+)(get_input_schema)
 server.tool(title="Validate records against schema", annotations=_PURE_READ)(
     validate_records
 )
@@ -181,15 +168,10 @@ server.tool(title="Parse camt.053 statement file", annotations=_FS_READ)(
 server.tool(title="Parse pain.002 status report file", annotations=_FS_READ)(
     parse_pain002
 )
-server.tool(title="Inspect CSV template columns", annotations=_PURE_READ)(
-    inspect_template
-)
-server.tool(title="Validate against scheme rulebook", annotations=_PURE_READ)(
-    validate_payment_scheme
-)
-server.tool(title="List scheme profiles", annotations=_PURE_READ)(
-    list_scheme_profiles
-)
+server.tool(
+    title="List scheme profiles or validate against rulebook",
+    annotations=_PURE_READ,
+)(validate_payment_scheme)
 server.tool(title="Simulate payment batch", annotations=_PURE_READ)(
     simulate_payment_batch
 )
@@ -205,27 +187,20 @@ server.tool(
 server.tool(title="Convert MT101 to pain.001 records", annotations=_PURE_READ)(
     convert_mt101
 )
-server.tool(title="List example corpus files", annotations=_PURE_READ)(
-    list_corpus_files
-)
-server.tool(title="Get example corpus file", annotations=_PURE_READ)(
-    get_corpus_file
-)
-server.tool(title="Get example corpus provenance", annotations=_PURE_READ)(
-    get_corpus_provenance
-)
-server.tool(title="Get schema coverage report", annotations=_PURE_READ)(
-    get_corpus_coverage
-)
-server.tool(title="List faces", annotations=_PURE_READ)(list_faces)
-server.tool(title="Project pain.001 into a face", annotations=_PURE_READ)(
-    project_face
-)
+server.tool(
+    title="List example corpus files or XSD coverage", annotations=_PURE_READ
+)(list_corpus_files)
+server.tool(
+    title="Get example corpus XML or provenance", annotations=_PURE_READ
+)(get_corpus_file)
+server.tool(
+    title="List faces or project pain.001 into a face", annotations=_PURE_READ
+)(project_face)
 server.tool(title="Check an existing payment file", annotations=_PURE_READ)(
     check_payment_file
 )
 server.tool(
-    title="Stage payment batch for simulation and approval",
+    title="Stage payment batch",
     annotations=_MUTATING_SAFE,
 )(stage_payment_batch)
 server.tool(
@@ -236,6 +211,7 @@ server.tool(
     title="Commit staged payment batch",
     annotations=_COMMIT_TOOL,
 )(commit_payment_batch)
+compact_catalogue(server)
 
 
 def main(argv: list[str] | None = None) -> None:

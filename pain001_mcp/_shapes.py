@@ -25,9 +25,11 @@ class ErrorResult(TypedDict, total=False):
 
 
 class SchemaResult(TypedDict, total=False):
-    """A JSON Schema (draft 7) for one message type's flat records."""
+    """A JSON Schema (draft 7), required-field list, or CSV column header list."""
 
     error: str
+    message_type: str
+    columns: list[str]
     title: str
     description: str
     type: str
@@ -94,14 +96,6 @@ class Pain002Result(TypedDict, total=False):
     payment_statuses: list[dict[str, Any]]
 
 
-class TemplateResult(TypedDict, total=False):
-    """The bundled CSV template's column names for one message type."""
-
-    error: str
-    message_type: str
-    columns: list[str]
-
-
 class SchemeViolation(TypedDict):
     """One rulebook violation, with the remediation the library suggests."""
 
@@ -113,13 +107,30 @@ class SchemeViolation(TypedDict):
     severity: str
 
 
+class SchemeProfileEntry(TypedDict):
+    """One scheme profile: its name, what it checks, and where from.
+
+    ``rule_prefix`` begins every rule id a rail profile reports (``UK-FPS``
+    for ``UK-FPS-AMT``); it is null for the other profiles, whose rule ids
+    the core does not group under one prefix. ``sources`` are the public
+    documents a rail or purpose mandate was built from, empty otherwise.
+    """
+
+    name: str
+    description: str
+    rule_prefix: str | None
+    sources: list[str]
+
+
 class SchemeResult(TypedDict, total=False):
-    """Verdict against a scheme rulebook profile."""
+    """Verdict against a scheme rulebook profile, or the profile catalogue."""
 
     error: str
     profile: str
     is_valid: bool
     violations: list[SchemeViolation]
+    count: int
+    profiles: list[SchemeProfileEntry]
 
 
 class DuplicateTransaction(TypedDict):
@@ -198,24 +209,6 @@ class CorpusFileEntry(TypedDict, total=False):
     family: str | None
 
 
-class CorpusListResult(TypedDict, total=False):
-    """The example corpus index."""
-
-    error: str
-    count: int
-    files: list[CorpusFileEntry]
-
-
-class CorpusFileResult(TypedDict, total=False):
-    """One corpus XML file with the request echoed beside it."""
-
-    error: str
-    scenario_id: str
-    version: str
-    variant: str | None
-    xml: str
-
-
 class CorpusProvenanceResult(TypedDict, total=False):
     """A scenario's provenance record, as the corpus ships it."""
 
@@ -256,6 +249,26 @@ class CorpusCoverageResult(TypedDict, total=False):
     missing_branches: list[str]
     exempt: list[str]
     unknown: list[str]
+
+
+class CorpusListResult(TypedDict, total=False):
+    """The example corpus index, optionally with an edition coverage report."""
+
+    error: str
+    count: int
+    files: list[CorpusFileEntry]
+    coverage: CorpusCoverageResult
+
+
+class CorpusFileResult(TypedDict, total=False):
+    """One corpus XML file and/or its provenance sidecar."""
+
+    error: str
+    scenario_id: str
+    version: str
+    variant: str | None
+    xml: str
+    provenance: CorpusProvenanceResult
 
 
 class StagedBatchResult(TypedDict, total=False):
@@ -304,26 +317,3 @@ class CommitPaymentBatchResult(TypedDict, total=False):
     total_transactions: int
     output_file_path: str | None
     committed_at: str
-
-
-class SchemeProfileEntry(TypedDict):
-    """One scheme profile: its name, what it checks, and where from.
-
-    ``rule_prefix`` begins every rule id a rail profile reports (``UK-FPS``
-    for ``UK-FPS-AMT``); it is null for the other profiles, whose rule ids
-    the core does not group under one prefix. ``sources`` are the public
-    documents a rail or purpose mandate was built from, empty otherwise.
-    """
-
-    name: str
-    description: str
-    rule_prefix: str | None
-    sources: list[str]
-
-
-class SchemeProfilesResult(TypedDict, total=False):
-    """Every scheme profile the core ships, in name order."""
-
-    error: str
-    count: int
-    profiles: list[SchemeProfileEntry]

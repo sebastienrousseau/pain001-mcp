@@ -16,6 +16,8 @@ explains its structure, versions and a complete, schema-valid example.
 readme
 architecture
 POLICIES
+MIGRATION
+packaging
 COMPARISON
 BENCHMARKS
 tools

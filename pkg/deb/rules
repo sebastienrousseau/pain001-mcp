@@ -1,0 +1,12 @@
+#!/usr/bin/make -f
+# SPDX-FileCopyrightText: 2026 Sebastien Rousseau <sebastienrousseau@users.noreply.github.com>
+# SPDX-License-Identifier: Apache-2.0 OR MIT
+
+export PYBUILD_NAME=pain001-mcp
+
+%:
+	dh $@ --buildsystem=pybuild
+
+override_dh_auto_install:
+	dh_auto_install
+	$(MAKE) -f GNUmakefile DESTDIR=$(CURDIR)/debian/python3-pain001-mcp PREFIX=/usr install-docs

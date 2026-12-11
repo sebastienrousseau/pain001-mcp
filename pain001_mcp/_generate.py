@@ -154,8 +154,8 @@ def generate_message_from_file(
                 "Local filesystem path, below the server's working "
                 "directory, to a payment data file: CSV (one record per "
                 "row, a header matching the template columns, see "
-                "inspect_template), SQLite, JSON, JSONL or Parquet (see "
-                "list_supported_formats)."
+                "get_input_schema with section='columns'), SQLite, JSON, "
+                "JSONL or Parquet (see list_supported_formats)."
             )
         ),
     ],

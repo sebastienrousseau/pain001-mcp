@@ -1,0 +1,386 @@
+{
+  "exports": {
+    "build_payment_batch": {
+      "kind": "function",
+      "parameters": [
+        {
+          "name": "message_type",
+          "required": false
+        }
+      ]
+    },
+    "check_payment_file": {
+      "kind": "function",
+      "parameters": [
+        {
+          "name": "xml_content",
+          "required": true
+        },
+        {
+          "name": "scheme",
+          "required": false
+        },
+        {
+          "name": "schematron",
+          "required": false
+        }
+      ]
+    },
+    "commit_payment_batch": {
+      "kind": "function",
+      "parameters": [
+        {
+          "name": "stage_id",
+          "required": true
+        },
+        {
+          "name": "confirmation_token",
+          "required": true
+        },
+        {
+          "name": "output_file_path",
+          "required": false
+        }
+      ]
+    },
+    "convert_mt101": {
+      "kind": "function",
+      "parameters": [
+        {
+          "name": "mt101_text",
+          "required": true
+        }
+      ]
+    },
+    "generate_message": {
+      "kind": "function",
+      "parameters": [
+        {
+          "name": "message_type",
+          "required": true
+        },
+        {
+          "name": "records",
+          "required": true
+        },
+        {
+          "name": "identifier_checks",
+          "required": false
+        }
+      ]
+    },
+    "generate_message_async": {
+      "kind": "async_function",
+      "parameters": [
+        {
+          "name": "message_type",
+          "required": true
+        },
+        {
+          "name": "records",
+          "required": true
+        },
+        {
+          "name": "identifier_checks",
+          "required": false
+        }
+      ]
+    },
+    "generate_message_from_file": {
+      "kind": "function",
+      "parameters": [
+        {
+          "name": "message_type",
+          "required": true
+        },
+        {
+          "name": "data_file_path",
+          "required": true
+        }
+      ]
+    },
+    "get_corpus_file": {
+      "kind": "function",
+      "parameters": [
+        {
+          "name": "scenario_id",
+          "required": true
+        },
+        {
+          "name": "version",
+          "required": true
+        },
+        {
+          "name": "variant",
+          "required": false
+        },
+        {
+          "name": "detail",
+          "required": false
+        }
+      ]
+    },
+    "get_input_schema": {
+      "kind": "function",
+      "parameters": [
+        {
+          "name": "message_type",
+          "required": true
+        },
+        {
+          "name": "section",
+          "required": false
+        }
+      ]
+    },
+    "list_corpus_files": {
+      "kind": "function",
+      "parameters": [
+        {
+          "name": "kind",
+          "required": false
+        },
+        {
+          "name": "country",
+          "required": false
+        },
+        {
+          "name": "version",
+          "required": false
+        },
+        {
+          "name": "include_coverage",
+          "required": false
+        }
+      ]
+    },
+    "list_message_types": {
+      "kind": "function",
+      "parameters": []
+    },
+    "list_supported_formats": {
+      "kind": "function",
+      "parameters": []
+    },
+    "main": {
+      "kind": "function",
+      "parameters": [
+        {
+          "name": "argv",
+          "required": false
+        }
+      ]
+    },
+    "migrate_records": {
+      "kind": "function",
+      "parameters": [
+        {
+          "name": "records",
+          "required": true
+        },
+        {
+          "name": "from_version",
+          "required": true
+        },
+        {
+          "name": "to_version",
+          "required": true
+        }
+      ]
+    },
+    "parse_camt053": {
+      "kind": "function",
+      "parameters": [
+        {
+          "name": "xml_file_path",
+          "required": true
+        },
+        {
+          "name": "xsd_file_path",
+          "required": false
+        }
+      ]
+    },
+    "parse_pain002": {
+      "kind": "function",
+      "parameters": [
+        {
+          "name": "xml_file_path",
+          "required": true
+        },
+        {
+          "name": "xsd_file_path",
+          "required": false
+        }
+      ]
+    },
+    "project_face": {
+      "kind": "function",
+      "parameters": [
+        {
+          "name": "xml_content",
+          "required": false
+        },
+        {
+          "name": "face",
+          "required": false
+        },
+        {
+          "name": "version",
+          "required": false
+        },
+        {
+          "name": "bindings",
+          "required": false
+        }
+      ]
+    },
+    "sanitize_to_iso20022_charset": {
+      "kind": "function",
+      "parameters": [
+        {
+          "name": "value",
+          "required": true
+        },
+        {
+          "name": "charset",
+          "required": false
+        }
+      ]
+    },
+    "schema_resource": {
+      "kind": "function",
+      "parameters": [
+        {
+          "name": "message_type",
+          "required": true
+        }
+      ]
+    },
+    "server": {
+      "kind": "object",
+      "parameters": []
+    },
+    "simulate_clearing": {
+      "kind": "function",
+      "parameters": [
+        {
+          "name": "stage_id",
+          "required": true
+        },
+        {
+          "name": "clearing_system",
+          "required": false
+        }
+      ]
+    },
+    "simulate_payment_batch": {
+      "kind": "function",
+      "parameters": [
+        {
+          "name": "message_type",
+          "required": true
+        },
+        {
+          "name": "records",
+          "required": true
+        },
+        {
+          "name": "scheme",
+          "required": false
+        }
+      ]
+    },
+    "stage_payment_batch": {
+      "kind": "function",
+      "parameters": [
+        {
+          "name": "message_type",
+          "required": true
+        },
+        {
+          "name": "records",
+          "required": true
+        },
+        {
+          "name": "scheme",
+          "required": false
+        }
+      ]
+    },
+    "suggest_record_fix": {
+      "kind": "function",
+      "parameters": [
+        {
+          "name": "record",
+          "required": true
+        },
+        {
+          "name": "validation_error",
+          "required": true
+        },
+        {
+          "name": "message_type",
+          "required": false
+        }
+      ]
+    },
+    "validate_identifier": {
+      "kind": "function",
+      "parameters": [
+        {
+          "name": "kind",
+          "required": true
+        },
+        {
+          "name": "value",
+          "required": true
+        }
+      ]
+    },
+    "validate_payment_scheme": {
+      "kind": "function",
+      "parameters": [
+        {
+          "name": "records",
+          "required": false
+        },
+        {
+          "name": "profile",
+          "required": false
+        }
+      ]
+    },
+    "validate_records": {
+      "kind": "function",
+      "parameters": [
+        {
+          "name": "message_type",
+          "required": true
+        },
+        {
+          "name": "records",
+          "required": true
+        },
+        {
+          "name": "identifier_checks",
+          "required": false
+        }
+      ]
+    },
+    "validate_xml_against_schema": {
+      "kind": "function",
+      "parameters": [
+        {
+          "name": "xml_content",
+          "required": true
+        },
+        {
+          "name": "message_type",
+          "required": true
+        }
+      ]
+    }
+  },
+  "package": "pain001_mcp"
+}

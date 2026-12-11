@@ -21,7 +21,7 @@
 </p>
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/{{REPO_SLUG}}/main/.github/demo.gif" alt="{{DEMO_ALT_TEXT}}" width="100%" />
+  <img src="https://cloudcdn.pro/{{CDN_PROJECT}}/v1/images/demo-{{DEMO_VERSION}}.gif" alt="{{DEMO_ALT_TEXT}}" width="100%" />
 </p>
 
 ---

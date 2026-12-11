@@ -208,9 +208,9 @@ class TestReadOnlyTools:
     @pytest.mark.benchmark
     def test_get_required_fields(self, benchmark) -> None:
         """Benchmark the required-field lookup."""
-        fields = benchmark(server.get_required_fields, MESSAGE_TYPE)
+        fields = benchmark(server.get_input_schema, MESSAGE_TYPE, "required")
 
-        assert fields
+        assert fields["required"]
 
     @pytest.mark.benchmark
     def test_get_input_schema(self, benchmark) -> None:
@@ -230,11 +230,11 @@ class TestReadOnlyTools:
         """
         _common._load_schema.cache_clear()
 
-        server.get_required_fields(MESSAGE_TYPE)
+        server.get_input_schema(MESSAGE_TYPE, section="required")
         first = _common._load_schema.cache_info()
 
         for _ in range(50):
-            server.get_required_fields(MESSAGE_TYPE)
+            server.get_input_schema(MESSAGE_TYPE, section="required")
             server.get_input_schema(MESSAGE_TYPE)
 
         later = _common._load_schema.cache_info()

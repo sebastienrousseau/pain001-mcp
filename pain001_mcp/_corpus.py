@@ -3,14 +3,16 @@
 
 """Example corpus tools (pain001 >= 0.0.67).
 
-Four read-only tools over :mod:`pain001.corpus`: the index, one file, a
-file's provenance sidecar, and an edition's schema coverage. An older
-core without the corpus gets a clear error payload, never an import
-failure.
+Two parameterised read-only tools over :mod:`pain001.corpus`:
+``list_corpus_files`` lists market scenarios and coverage sets (and
+optionally includes an edition's schema coverage report), and
+``get_corpus_file`` retrieves one scenario's XML, its provenance sidecar,
+or both. An older core without the corpus gets a clear error payload,
+never an import failure.
 """
 
 import importlib
-from typing import Annotated, Any, cast
+from typing import Annotated, Any, Literal, cast
 
 from pydantic import Field
 
@@ -29,12 +31,7 @@ _CORPUS_MISSING = (
 
 
 def _corpus_api() -> Any | None:
-    """Return :mod:`pain001.corpus`, or ``None`` when the library predates it.
-
-    The corpus shipped in pain001 0.0.67; older releases are still valid
-    peers of this server, so the four corpus tools report a clear error
-    instead of failing at import time.
-    """
+    """Return :mod:`pain001.corpus`, or ``None`` when the library predates it."""
     try:
         return importlib.import_module("pain001.corpus")
     except ImportError:
@@ -67,6 +64,49 @@ _CorpusVersion = Annotated[
         )
     ),
 ]
+_IncludeCoverage = Annotated[
+    bool,
+    Field(
+        description=(
+            "When true, attach the XSD path and choice-branch coverage "
+            "report for 'version' (e.g. version='pain.001.001.13', "
+            "include_coverage=True). Requires 'version' to be provided."
+        )
+    ),
+]
+_ScenarioId = Annotated[
+    str,
+    Field(
+        description=(
+            "The market scenario, e.g. 'gb.chaps.property-purchase' "
+            "(from list_corpus_files)."
+        )
+    ),
+]
+_ScenarioVersion = Annotated[
+    str,
+    Field(description="The message type, e.g. 'pain.001.001.09'."),
+]
+_ScenarioVariant = Annotated[
+    str | None,
+    Field(
+        description=(
+            "An overlay id for the bank variant, e.g. "
+            "'gb.example.priority'; omit for the generic file."
+        )
+    ),
+]
+_CorpusDetail = Annotated[
+    Literal["xml", "provenance", "both"],
+    Field(
+        description=(
+            "What to return for the scenario: 'xml' (default) for the "
+            "validated ISO 20022 XML document, 'provenance' for its "
+            "provenance sidecar (sources, confidence, ladder verdict, "
+            "SHA-256), or 'both' for XML and provenance together."
+        )
+    ),
+]
 
 
 def _entry(entry: Any) -> CorpusFileEntry:
@@ -82,179 +122,116 @@ def _entry(entry: Any) -> CorpusFileEntry:
     }
 
 
+def _matching_files(
+    corpus: Any,
+    kind: str | None,
+    country: str | None,
+    version: str | None,
+) -> list[CorpusFileEntry]:
+    """Filter ``corpus.list_files(kind)`` by country and message edition."""
+    wanted_country = country.upper() if country else None
+    return [
+        _entry(entry)
+        for entry in corpus.list_files(kind)
+        if (not wanted_country or entry.country == wanted_country)
+        and (not version or entry.version == version)
+    ]
+
+
 def list_corpus_files(
     kind: _CorpusKind = None,
     country: _CorpusCountry = None,
     version: _CorpusVersion = None,
+    include_coverage: _IncludeCoverage = False,
 ) -> CorpusListResult:
-    """List the example files pain001 ships: market scenarios and coverage sets.
+    """List example corpus files, and optionally an edition's XSD coverage report.
 
-    Use this to discover the ``scenario_id``, ``version``, and ``variant``
-    identifiers of the ready-made, validated ISO 20022 files ``pain001``
-    ships; ``get_corpus_file`` and ``get_corpus_provenance`` accept those
-    identifiers. Market files are realistic payments per country and rail
-    (``scenario_id`` like ``gb.chaps.property-purchase``); a ``variant``
-    names the bank overlay a file was built with. Coverage files exercise
-    every element and choice branch of one message type and carry no
-    scenario.
-
-    Delegates to :func:`pain001.corpus.list_files`.
+    Use this to discover ``scenario_id``, ``version`` and ``variant``
+    identifiers of the validated ISO 20022 files ``pain001`` ships
+    (e.g. ``kind='market'``, ``country='GB'``), or set
+    ``include_coverage=True`` with ``version='pain.001.001.13'`` to also
+    inspect element-path and choice-branch coverage. To fetch one market
+    scenario's XML or provenance sidecar, call ``get_corpus_file``.
 
     Args:
-        kind: ``market``, ``coverage`` or ``None`` for both.
+        kind: ``'market'``, ``'coverage'`` or ``None`` for both.
         country: Optional two-letter country filter for market files.
-        version: Optional message-type filter.
+        version: Optional message-type filter (required for coverage).
+        include_coverage: Attach the XSD coverage report for ``version``.
 
     Returns:
-        ``{"count", "files": [{"kind", "scenario_id", "version", "country",
-        "family", "variant", "file"}, ...]}``, or ``{"error": ...}`` when
-        the installed pain001 has no corpus.
+        ``{"count", "files": [...]}`` (plus ``"coverage"`` when requested),
+        or ``{"error": ...}`` when ``include_coverage`` lacks a valid
+        coverage edition or the installed pain001 has no corpus.
     """
     corpus = _corpus_api()
     if corpus is None:
         return {"error": _CORPUS_MISSING}
-    wanted_country = country.upper() if country else None
-    files: list[CorpusFileEntry] = [
-        _entry(entry)
-        for entry in corpus.list_files(kind)
-        if not (wanted_country and entry.country != wanted_country)
-        and not (version and entry.version != version)
-    ]
-    return {"count": len(files), "files": files}
+    if include_coverage and not version:
+        return {
+            "error": (
+                "version is required when include_coverage is true "
+                "(e.g. 'pain.001.001.13')"
+            )
+        }
+    files = _matching_files(corpus, kind, country, version)
+    result: CorpusListResult = {"count": len(files), "files": files}
+    if include_coverage:
+        try:
+            report: dict = corpus.coverage_report(version)
+        except FileNotFoundError as exc:
+            return {"error": str(exc)}
+        result["coverage"] = cast(CorpusCoverageResult, report)
+    return result
 
 
 def get_corpus_file(
-    scenario_id: Annotated[
-        str,
-        Field(
-            description=(
-                "The market scenario, e.g. 'gb.chaps.property-purchase' "
-                "(from list_corpus_files)."
-            )
-        ),
-    ],
-    version: Annotated[
-        str,
-        Field(description="The message type, e.g. 'pain.001.001.09'."),
-    ],
-    variant: Annotated[
-        str | None,
-        Field(
-            description=(
-                "An overlay id for the bank variant, e.g. "
-                "'gb.example.priority'; omit for the generic file."
-            )
-        ),
-    ] = None,
+    scenario_id: _ScenarioId,
+    version: _ScenarioVersion,
+    variant: _ScenarioVariant = None,
+    detail: _CorpusDetail = "xml",
 ) -> CorpusFileResult:
-    """Return the XML of one validated example file from the market corpus.
+    """Return a validated corpus example file's XML, provenance sidecar, or both.
 
-    Use this to show a model, a tester or a mapping exercise what a
-    correct file for a given country and rail looks like in a given
-    edition. The text is exactly what pain001 ships; it passed the XSD,
-    the ISO MDR rules, the rail profile and the overlay when it was built.
-
-    Delegates to :func:`pain001.corpus.get_file`.
+    Use this to retrieve a ready-made market payment scenario discovered via
+    ``list_corpus_files`` (e.g. ``scenario_id='gb.chaps.property-purchase'``,
+    ``version='pain.001.001.09'``) with ``detail='xml'`` (default),
+    ``detail='provenance'`` or ``detail='both'``. To check a caller-supplied
+    payment XML document rather than reading a bundled example, use
+    ``check_payment_file``.
 
     Args:
-        scenario_id: The scenario.
-        version: The message type.
-        variant: The overlay id of a bank variant, else ``None``.
+        scenario_id: The market scenario identifier.
+        version: The message type edition.
+        variant: Optional bank overlay variant id, else ``None``.
+        detail: ``'xml'`` (default), ``'provenance'`` or ``'both'``.
 
     Returns:
-        ``{"scenario_id", "version", "variant", "xml"}``, or
-        ``{"error": ...}`` when there is no such file or no corpus.
+        ``{"scenario_id", "version", "variant", "xml"?, "provenance"?}``,
+        or ``{"error": ...}`` when the scenario, edition, detail mode or
+        corpus module is unavailable.
     """
     corpus = _corpus_api()
     if corpus is None:
         return {"error": _CORPUS_MISSING}
-    try:
-        xml = corpus.get_file(scenario_id, version, variant)
-    except FileNotFoundError as exc:
-        return {"error": str(exc)}
-    return {
+    if detail not in ("xml", "provenance", "both"):
+        return {
+            "error": (
+                f"Unsupported corpus detail: {detail!r} "
+                "(expected 'xml', 'provenance' or 'both')"
+            )
+        }
+    out: CorpusFileResult = {
         "scenario_id": scenario_id,
         "version": version,
         "variant": variant,
-        "xml": xml,
     }
-
-
-def get_corpus_provenance(
-    scenario_id: Annotated[
-        str,
-        Field(description="The market scenario (from list_corpus_files)."),
-    ],
-    version: Annotated[
-        str,
-        Field(description="The message type, e.g. 'pain.001.001.09'."),
-    ],
-    variant: Annotated[
-        str | None,
-        Field(
-            description=(
-                "An overlay id for the bank variant; omit for the generic "
-                "file."
-            )
-        ),
-    ] = None,
-) -> CorpusProvenanceResult:
-    """Return the provenance sidecar of one example file.
-
-    Use this to know how far to trust a file: the sources it was derived
-    from, the confidence of the evidence (``verified``, ``derived`` or
-    ``assumed``), the validation ladder result per rung, what the builder
-    renamed or dropped to fit the edition, and the file's SHA-256.
-
-    Delegates to :func:`pain001.corpus.provenance`.
-
-    Args:
-        scenario_id: The scenario.
-        version: The message type.
-        variant: The overlay id of a bank variant, else ``None``.
-
-    Returns:
-        The parsed sidecar as a dict, or ``{"error": ...}`` when there is
-        no such file or no corpus.
-    """
-    corpus = _corpus_api()
-    if corpus is None:
-        return {"error": _CORPUS_MISSING}
     try:
-        record: dict = corpus.provenance(scenario_id, version, variant)
+        if detail in ("xml", "both"):
+            out["xml"] = corpus.get_file(scenario_id, version, variant)
+        if detail in ("provenance", "both"):
+            record: dict = corpus.provenance(scenario_id, version, variant)
+            out["provenance"] = cast(CorpusProvenanceResult, record)
     except FileNotFoundError as exc:
         return {"error": str(exc)}
-    return cast(CorpusProvenanceResult, record)
-
-
-def get_corpus_coverage(
-    version: Annotated[
-        str,
-        Field(description="The message type, e.g. 'pain.001.001.13'."),
-    ],
-) -> CorpusCoverageResult:
-    """Return the schema coverage verdict of one message type's coverage set.
-
-    Use this to check that the shipped coverage files reach every element
-    path and choice branch of an edition's XSD before relying on them to
-    smoke a parser or a mapping.
-
-    Delegates to :func:`pain001.corpus.coverage_report`.
-
-    Args:
-        version: The message type.
-
-    Returns:
-        The ``coverage.json`` content (path and branch counts and
-        percentages, completeness, missing and exempt lists), or
-        ``{"error": ...}`` when the edition has no set or there is no
-        corpus.
-    """
-    corpus = _corpus_api()
-    if corpus is None:
-        return {"error": _CORPUS_MISSING}
-    try:
-        report: dict = corpus.coverage_report(version)
-    except FileNotFoundError as exc:
-        return {"error": str(exc)}
-    return cast(CorpusCoverageResult, report)
+    return out

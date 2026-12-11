@@ -21,7 +21,7 @@
 </p>
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/sebastienrousseau/pain001-mcp/main/.github/demo.gif" alt="pain001-mcp --help, then examples/01_mcp_tools.py listing the registered tools, validating an IBAN and generating pain.001 XML" width="100%" />
+  <img src="https://cloudcdn.pro/pain001-mcp/v1/images/demo-0.0.97.gif" alt="pain001-mcp --help, then examples/01_mcp_tools.py listing the registered tools, validating an IBAN and generating pain.001 XML" width="100%" />
 </p>
 
 ---
@@ -30,7 +30,7 @@
 
 **Getting started**
 
-- [Install](#install): PyPI and source
+- [Install](#install): PyPI, container, staged Unix install and distro recipes
 - [Requirements](#requirements): toolchain floor, platforms
 - [Quick Start](#quick-start): use the installed companion
 
@@ -66,19 +66,34 @@
 python -m pip install pain001-mcp
 ```
 
-> **Latest release: v0.0.96**: released with pain001 0.0.96. Requires
-> pain001 0.0.96 and pain001-loader-mt101 0.0.96; the 30 MCP tools
-> behave as they did in 0.0.95.
+> **Latest release: v0.0.97**: released with the pain001 suite. Requires
+> `pain001 >= 0.0.96` and `pain001-loader-mt101 >= 0.0.96`; consolidates
+> the MCP surface to 24 tools (see [`DEPRECATIONS.md`](DEPRECATIONS.md)).
 
-Test unreleased changes on this companion's `feat/v<next-version>` branch
-against the matching core branch.
+Stage the CLI launcher, generated manpage and shell completions with `GNUmakefile`:
+
+```bash
+make DESTDIR=/tmp/stage PREFIX=/usr/local install
+```
+
+Container images publish to `ghcr.io/sebastienrousseau/pain001-mcp:0.0.97`, and
+distro recipes (`deb`, `rpm`, `brew`, `nix`, `aur`) live under [`pkg/`](pkg/).
+Standalone static binaries (`musl`) do not apply because `pain001-mcp` is a
+pure-Python entry point; Repology tracking applies once two or more
+distributions index the package (see [`docs/packaging.md`](docs/packaging.md)).
 
 ---
 
 ## Requirements
 
-Python 3.11 or newer. CI tests 3.11–3.14 on Linux. See
-[toolchain policy](docs/POLICIES.md); no distro-system-Python claim is made.
+Python 3.11 or newer. See [toolchain policy](docs/POLICIES.md) for the minimum
+toolchain floor and compatibility rules; no distro-system-Python claim is made.
+
+| Axis | Policy |
+| :--- | :--- |
+| Minimum toolchain | Python 3.11+ (`>=3.11,<4.0`) |
+| CI matrix | Python 3.11, 3.12, 3.13 and 3.14 on Linux and macOS |
+| Floor raises | Coordinated minor-floor review with `pain001` core |
 
 ---
 
@@ -143,11 +158,13 @@ See [`docs/BENCHMARKS.md`](docs/BENCHMARKS.md) for methodology and full results.
 ## Features
 
 The authoritative [tool catalogue](docs/tools.md) is generated from the server.
-It covers validation, identifiers, generation, migration, bank-report parsing,
-corpus access, review-only record fixes (`suggest_record_fix`) and the faces
-(`list_faces`, `project_face`). Suggestions require review; financial
-fields are refused, never guessed. Test unreleased tools with the matching core
-feature branch. In-tree core MCP is a separate smaller surface.
+It covers schema and template discovery (`get_input_schema`), validation,
+identifiers, generation, migration, bank-report parsing, corpus access
+(`list_corpus_files`, `get_corpus_file`), review-only record fixes
+(`suggest_record_fix`) and target-standard faces (`project_face`). Suggestions
+require review; financial fields are refused, never guessed. Test unreleased
+tools with the matching core feature branch. In-tree core MCP is a separate
+smaller surface.
 
 ---
 
@@ -192,8 +209,9 @@ layout and `docs/readme-values.json`; CI rejects drift.
 ## Security
 
 Treat requests as untrusted. Protect HTTP listeners and avoid real secrets in
-logs. Tools may read authorized input paths. Corrections never patch IBANs,
-BICs, amounts or currencies.
+logs. File writes stay confined to `PAIN001_MCP_OUTPUT_DIR` and corrections never
+patch IBANs, BICs, amounts or currencies. Text-taking tools are fuzzed with
+Atheris and ClusterFuzzLite, and the committed seed corpus replays on every push.
 
 Report vulnerabilities according to [`SECURITY.md`](SECURITY.md).
 
@@ -202,7 +220,8 @@ Report vulnerabilities according to [`SECURITY.md`](SECURITY.md).
 ## Documentation
 
 [What is pain.001?](https://pain001.com/pain-001/) · [User manual](https://sebastienrousseau.com/pain001-mcp/) · [API reference](https://sebastienrousseau.com/pain001-mcp/api.html) ·
-[Developer guide](DEVELOPMENT.md) ·
+[Developer guide](DEVELOPMENT.md) · [Migration guide](docs/MIGRATION.md) · [Packaging notes](docs/packaging.md) ·
+[Implementation plan](https://github.com/sebastienrousseau/pain001/blob/main/docs/IMPLEMENTATION-PLAN.md) ·
 [Family map](https://github.com/sebastienrousseau/pain001#the-pain001-ecosystem)
 
 ---
@@ -210,8 +229,10 @@ Report vulnerabilities according to [`SECURITY.md`](SECURITY.md).
 ## Stability guarantees
 
 Versions advance in coordinated `0.0.1` steps with core. The maintainer opens
-releases; this iteration ships 0.0.96 with the family. Contract and output changes need
-compatibility review. No stronger platform or stability guarantee is implied.
+releases; this iteration ships 0.0.97 with the family. Public API and tool
+contract changes are gated by `make api` and recorded in
+[`DEPRECATIONS.md`](DEPRECATIONS.md). No stronger platform or stability
+guarantee is implied.
 
 ---
 

@@ -40,7 +40,7 @@ jobs:
           FUZZ_SECONDS: ${{ github.event_name == 'schedule' && '1800' || '120' }}
         run: |
           mkdir -p crashes
-          python fuzz/fuzz_tools.py \
+          python fuzz/fuzz_tools.py fuzz/corpus \
             -max_total_time="$FUZZ_SECONDS" \
             -artifact_prefix=crashes/
 

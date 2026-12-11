@@ -6,7 +6,7 @@ Every tool the server registers, with the description an agent sees and the
 arguments it accepts. Generated from the running server by
 `scripts/tool_catalogue.py`; CI fails if this file drifts from the code.
 
-30 tools. Every one returns JSON; a failure is an `{"error": ...}`
+24 tools. Every one returns JSON; a failure is an `{"error": ...}`
 payload, never an exception.
 
 ## `list_message_types`
@@ -15,17 +15,11 @@ List every supported ISO 20022 pain message type and its human name.
 
 Arguments: none
 
-## `get_required_fields`
-
-List only the required input field names for a pain message type.
-
-Arguments: `message_type`
-
 ## `get_input_schema`
 
-Return the full JSON Schema for a message type's flat input record.
+Inspect a message type's input contract: JSON Schema, required fields, or CSV columns.
 
-Arguments: `message_type`
+Arguments: `message_type`, `section` (optional)
 
 ## `validate_records`
 
@@ -81,23 +75,11 @@ Parse a pain.002 payment-status report file on disk into structured data.
 
 Arguments: `xml_file_path`, `xsd_file_path` (optional)
 
-## `inspect_template`
-
-Return the CSV column headers the message type's bundled template uses.
-
-Arguments: `message_type`
-
 ## `validate_payment_scheme`
 
-Validate records against a payment-scheme rulebook (e.g. SEPA).
+List supported scheme rulebook profiles, or validate records against one.
 
-Arguments: `records`, `profile` (optional)
-
-## `list_scheme_profiles`
-
-List every payment-scheme rulebook profile the core ships.
-
-Arguments: none
+Arguments: `records` (optional), `profile` (optional)
 
 ## `simulate_payment_batch`
 
@@ -131,39 +113,21 @@ Arguments: `mt101_text`
 
 ## `list_corpus_files`
 
-List the example files pain001 ships: market scenarios and coverage sets.
+List example corpus files, and optionally an edition's XSD coverage report.
 
-Arguments: `kind` (optional), `country` (optional), `version` (optional)
+Arguments: `kind` (optional), `country` (optional), `version` (optional), `include_coverage` (optional)
 
 ## `get_corpus_file`
 
-Return the XML of one validated example file from the market corpus.
+Return a validated corpus example file's XML, provenance sidecar, or both.
 
-Arguments: `scenario_id`, `version`, `variant` (optional)
-
-## `get_corpus_provenance`
-
-Return the provenance sidecar of one example file.
-
-Arguments: `scenario_id`, `version`, `variant` (optional)
-
-## `get_corpus_coverage`
-
-Return the schema coverage verdict of one message type's coverage set.
-
-Arguments: `version`
-
-## `list_faces`
-
-List the faces: the standards a pain.001 document can be projected into.
-
-Arguments: none
+Arguments: `scenario_id`, `version`, `variant` (optional), `detail` (optional)
 
 ## `project_face`
 
-Project a pain.001 document into another standard's JSON shape.
+List supported target faces, or project a pain.001 XML document into one.
 
-Arguments: `xml_content`, `face`, `version` (optional), `bindings` (optional)
+Arguments: `xml_content` (optional), `face` (optional), `version` (optional), `bindings` (optional)
 
 ## `check_payment_file`
 

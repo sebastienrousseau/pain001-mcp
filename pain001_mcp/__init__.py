@@ -3,4 +3,4 @@
 
 """pain001-mcp: a Model Context Protocol server for the pain001 library."""
 
-__version__ = "0.0.96"
+__version__ = "0.0.97"

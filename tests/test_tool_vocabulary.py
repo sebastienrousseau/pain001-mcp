@@ -264,3 +264,27 @@ def test_tool_descriptions_govern_only_their_own_tool():
                     if re.search(rf"\b{re.escape(other)}\b", window)
                 )
     assert offenders == []
+
+
+def test_catalogue_fits_passmcp_token_budgets():
+    """Every tool is <= 500 estimated tokens and total catalogue is <= 10,000."""
+    tools = _tools()
+    weights = [
+        (
+            tool.name,
+            (
+                len(
+                    json.dumps(
+                        tool.model_dump(by_alias=True, exclude_none=True),
+                        separators=(",", ":"),
+                    )
+                )
+                + 3
+            )
+            // 4,
+        )
+        for tool in tools
+    ]
+    over = [(name, tok) for name, tok in weights if tok > 500]
+    assert over == []
+    assert sum(tok for _, tok in weights) <= 10_000

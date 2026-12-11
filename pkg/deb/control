@@ -1,0 +1,18 @@
+# SPDX-FileCopyrightText: 2026 Sebastien Rousseau <sebastienrousseau@users.noreply.github.com>
+# SPDX-License-Identifier: Apache-2.0 OR MIT
+Source: pain001-mcp
+Section: python
+Priority: optional
+Maintainer: Sebastien Rousseau <sebastienrousseau@users.noreply.github.com>
+Build-Depends: debhelper-compat (= 13), dh-python, pybuild-plugin-pyproject, python3-all (>= 3.11), python3-poetry-core
+Standards-Version: 4.7.0
+Homepage: https://pain001.com
+Vcs-Git: https://github.com/sebastienrousseau/pain001-mcp.git
+Vcs-Browser: https://github.com/sebastienrousseau/pain001-mcp
+
+Package: python3-pain001-mcp
+Architecture: all
+Depends: ${misc:Depends}, ${python3:Depends}
+Description: Model Context Protocol server for ISO 20022 pain.001 payment files
+ Exposes pain001 validation, generation, MT101 conversion, bank-reply parsing,
+ example-corpus inspection and face projection as 24 typed MCP tools.

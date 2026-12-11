@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2023-2026 Sebastien Rousseau <sebastienrousseau@users.noreply.github.com>
 # SPDX-License-Identifier: Apache-2.0 OR MIT
 
-"""Scheme tools: rulebook validation and the batch pre-flight simulation."""
+"""Scheme tools: rulebook discovery/validation and batch pre-flight simulation."""
 
 from decimal import Decimal, InvalidOperation
 from typing import Annotated, Any, cast
@@ -22,59 +22,76 @@ from pain001_mcp._records import validate_records
 from pain001_mcp._shapes import (
     DuplicateTransaction,
     SchemeProfileEntry,
-    SchemeProfilesResult,
     SchemeResult,
     SchemeViolation,
     SimulatePaymentBatchResult,
 )
 
-_SchemeRecords = Annotated[
-    list[dict],
+_OptionalSchemeRecords = Annotated[
+    list[dict] | None,
     Field(
-        description=(
-            "Payment records as a list of flat dicts (field name → "
-            "value) to check against the scheme rulebook."
-        )
+        description="Payment records to validate, or omit to list profiles."
     ),
 ]
 _SimulatedRecords = Annotated[
     list[dict],
-    Field(
-        description=(
-            "One or more flat payment records to simulate and pre-flight "
-            "before generating XML. " + _RECORDS_FIELD_GUIDE
-        )
-    ),
+    Field(description=_RECORDS_FIELD_GUIDE, examples=[[{"currency": "EUR"}]]),
 ]
 
 #: Debtor, creditor, amount, currency and execution date of one payment.
 _TxKey = tuple[str, str, str, str, str]
 
 
+def _profile_entry(name: str) -> SchemeProfileEntry:
+    """Describe one profile from the core's own data.
+
+    The description is the scheme plugin's (what ``pain001 plugins
+    list`` shows); a rail gives its rule-id prefix and sources, a purpose
+    mandate its sources.
+    """
+    plugin = scheme_registry.get_scheme(name)
+    try:
+        backing: Any = rail(name)
+        prefix: str | None = backing.prefix
+    except KeyError:
+        backing, prefix = PROFILES[name], None
+    return {
+        "name": name,
+        "description": plugin.meta.description if plugin else "",
+        "rule_prefix": prefix,
+        "sources": list(getattr(backing, "sources", ())),
+    }
+
+
 def validate_payment_scheme(
-    records: _SchemeRecords,
+    records: _OptionalSchemeRecords = None,
     profile: _SchemeProfile = "sepa-sct",
 ) -> SchemeResult:
-    """Validate records against a payment-scheme rulebook (e.g. SEPA).
+    """List supported scheme rulebook profiles, or validate records against one.
 
-    Use this after ``validate_records`` to enforce scheme-specific business
-    rules (SEPA field lengths, allowed characters, currency/BIC constraints)
-    that JSON-Schema validation alone does not cover. ``validate_records``
-    checks structural shape; this checks rulebook compliance for one profile.
+    Call with ``records`` omitted to discover every payment-scheme profile
+    the core ships (e.g. ``'sepa-sct'``, ``'uk-fps'``, ``'us-ach'``), its
+    rule-id prefix and its source documents. Pass ``records`` and a
+    ``profile`` (default ``'sepa-sct'``, or comma-joined such as
+    ``'sepa-sct,anti-duplicate'``) to enforce scheme business rules (field
+    lengths, character sets, currency and BIC mandates). For structural row
+    and JSON Schema checks, use ``validate_records``; for full batch totals
+    and duplicate detection together, use ``simulate_payment_batch``.
 
-    Delegates to :func:`pain001.validate_scheme`. The ``profile``
-    parameter lists every profile the installed pain001 ships.
+    Delegates to :func:`pain001.validate_scheme` when ``records`` is given.
 
     Args:
-        records: Payment records as a list of flat dicts.
-        profile: The scheme profile name.
+        records: Payment records as a list of flat dicts, or ``None`` to list.
+        profile: The scheme profile name (default ``'sepa-sct'``).
 
     Returns:
-        ``{"profile", "is_valid", "violations": [...]}`` with structured
-        ``violations`` (each with ``rule``, ``severity``, ``field``,
-        ``message``, ``remediation`` keys), or ``{"error": ...}`` for an
-        unknown profile.
+        ``{"count": int, "profiles": [...]}`` when ``records`` is omitted,
+        ``{"profile", "is_valid", "violations": [...]}`` when validating,
+        or ``{"error": ...}`` for an unknown profile.
     """
+    if records is None:
+        profiles = [_profile_entry(name) for name in sorted(PROFILES)]
+        return {"count": len(profiles), "profiles": profiles}
     try:
         result = validate_scheme(records, profile)
     except ValueError as exc:
@@ -219,44 +236,3 @@ def simulate_payment_batch(
         "schema_errors": report.get("errors", []),
         "scheme_violations": scheme_violations,
     }
-
-
-def _profile_entry(name: str) -> SchemeProfileEntry:
-    """Describe one profile from the core's own data.
-
-    The description is the scheme plugin's (what ``pain001 plugins
-    list`` shows); a rail gives its rule-id prefix and sources, a purpose
-    mandate its sources.
-    """
-    plugin = scheme_registry.get_scheme(name)
-    try:
-        backing: Any = rail(name)
-        prefix: str | None = backing.prefix
-    except KeyError:
-        backing, prefix = PROFILES[name], None
-    return {
-        "name": name,
-        "description": plugin.meta.description if plugin else "",
-        "rule_prefix": prefix,
-        "sources": list(getattr(backing, "sources", ())),
-    }
-
-
-def list_scheme_profiles() -> SchemeProfilesResult:
-    """List every payment-scheme rulebook profile the core ships.
-
-    Use this to choose the ``profile`` for ``validate_payment_scheme`` (or
-    the ``scheme`` of ``simulate_payment_batch`` and
-    ``stage_payment_batch``) before calling it. Each entry gives the
-    profile name, a one-line description, the prefix of the rule ids a
-    rail profile reports (null for the SEPA, cross-border, duplicate and
-    purpose-mandate profiles), and the public documents it was built
-    from. Everything comes from the installed pain001; nothing is
-    restated here.
-
-    Returns:
-        ``{"count": int, "profiles": [{"name", "description",
-        "rule_prefix", "sources"}, ...]}`` in name order.
-    """
-    profiles = [_profile_entry(name) for name in sorted(PROFILES)]
-    return {"count": len(profiles), "profiles": profiles}

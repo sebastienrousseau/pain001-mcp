@@ -4,17 +4,17 @@
 
 Each input is split into a message type, an identifier, a list of flat
 records and a free-text payload, and fed to every tool that takes
-untrusted text: identifier, record and XSD validation, charset
-sanitising, record migration, fix suggestions and MT101 conversion. A
-tool must answer with a dict or a list -- a result or an ``{"error":
-...}`` payload -- and never raise; anything else is a crash libFuzzer
-reports and minimises.
+untrusted text: identifier, record, XSD and payment-file checking,
+schema discovery, face projection, charset sanitising, record migration,
+fix suggestions and MT101 conversion. A tool must answer with a dict or
+a list (a result or an ``{"error": ...}`` payload) and never raise;
+anything else is a crash libFuzzer reports and minimises.
 
 Run (Linux x86_64, Python 3.12)::
 
     pip install --require-hashes -r requirements/fuzz.txt
     pip install --no-deps -e .
-    python fuzz/fuzz_tools.py -max_total_time=60
+    python fuzz/fuzz_tools.py fuzz/corpus -max_total_time=60
 """
 
 import sys
@@ -24,11 +24,13 @@ import atheris
 with atheris.instrument_imports():
     import pain001_mcp.server as srv
 
-# Real message types and charsets, so validation is reached as well as
-# rejected.
+# Real message types, sections, faces and charsets, so validation is reached
+# as well as rejected.
 MESSAGE_TYPES = ("pain.001.001.03", "pain.001.001.09", "pain.008.001.02", "")
 CHARSETS = ("SWIFT_X", "SWIFT_Z", "")
 KINDS = ("iban", "bic", "")
+SECTIONS = ("schema", "required", "columns", "")
+FACES = ("berlin_group", "iso_2018", "uk_open_banking", None)
 
 
 def _records(fdp: atheris.FuzzedDataProvider) -> list[dict[str, object]]:
@@ -52,19 +54,24 @@ def _records(fdp: atheris.FuzzedDataProvider) -> list[dict[str, object]]:
 def test_one_input(data: bytes) -> None:
     """Drive every text-taking tool with one fuzzer input."""
     fdp = atheris.FuzzedDataProvider(data)
-    message_type = fdp.PickValueInList(list(MESSAGE_TYPES))
+    message_type = str(fdp.PickValueInList(list(MESSAGE_TYPES)))
     message_type += fdp.ConsumeUnicodeNoSurrogates(4)
-    kind = fdp.PickValueInList(list(KINDS))
-    charset = fdp.PickValueInList(list(CHARSETS))
+    kind = str(fdp.PickValueInList(list(KINDS)))
+    charset = str(fdp.PickValueInList(list(CHARSETS)))
+    section = str(fdp.PickValueInList(list(SECTIONS)))
+    face = fdp.PickValueInList(list(FACES))
     value = fdp.ConsumeUnicodeNoSurrogates(64)
     records = _records(fdp)
     text = fdp.ConsumeUnicodeNoSurrogates(4096)
 
     for result in (
+        srv.get_input_schema(message_type, section),  # type: ignore[arg-type]
         srv.validate_identifier(kind, value),
         srv.validate_records(message_type, records),
         srv.validate_xml_against_schema(text, message_type),
-        srv.sanitize_to_iso20022_charset(value, charset),
+        srv.check_payment_file(text),
+        srv.project_face(text if face else None, face),  # type: ignore[arg-type]
+        srv.sanitize_to_iso20022_charset(value, charset),  # type: ignore[arg-type]
         srv.migrate_records(records, message_type, "pain.001.001.09"),
         srv.suggest_record_fix(
             records[0] if records else {}, {"field": value, "rule": kind}

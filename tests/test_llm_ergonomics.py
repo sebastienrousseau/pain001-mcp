@@ -82,7 +82,9 @@ def test_bare_family_alias_resolves_to_v09():
 
 def test_alias_resolves_for_schema_tools():
     """Schema discovery tools accept the bare family alias too."""
-    required = server.get_required_fields("pain.001")
+    required = server.get_input_schema("pain.001", section="required")[
+        "required"
+    ]
     # accounts are IBAN-or-number from pain001 0.0.69, so names are the stable keys
     assert "creditor_name" in required
     schema = server.get_input_schema("pain.001")
