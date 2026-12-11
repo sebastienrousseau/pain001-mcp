@@ -117,7 +117,7 @@ jobs:
         run: test "$RESULT" = success
 
   lint:
-    name: Lint, Type Check & API Breakage
+    name: Lint & Type Check
     runs-on: ubuntu-latest
 
     steps:
