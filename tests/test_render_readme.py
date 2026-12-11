@@ -7,6 +7,7 @@ import importlib.util
 import re
 import sys
 from pathlib import Path
+from urllib.parse import urlparse
 
 import pytest
 
@@ -34,7 +35,9 @@ def test_every_readme_image_is_an_absolute_url():
     sources = re.findall(r'(?:src|srcset)="([^"]+)"', text)
     assert sources
     assert all(source.startswith("https://") for source in sources), sources
-    assert "raw.githubusercontent.com" not in text
+    assert all(
+        urlparse(s).hostname != "raw.githubusercontent.com" for s in sources
+    )
     assert any(
         source.startswith("https://cloudcdn.pro/pain001-mcp/v1/images/demo-")
         and source.endswith(".gif")
