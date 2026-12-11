@@ -114,3 +114,50 @@ def test_result_structured_handles_both_shapes() -> None:
         "result": []
     }
     assert compat.result_structured(["block"]) is None
+
+
+def test_compact_catalogue_handles_edge_nodes() -> None:
+    """Compacting schemas handles lists, refs at root/nested depth, and no-schema tools."""
+    defs = {
+        "Child": {
+            "title": "Child",
+            "type": "object",
+            "properties": {"x": {"title": "X", "type": "integer"}},
+        }
+    }
+    cleaned_root_ref = compat._clean_output_node(
+        {"$ref": "#/$defs/Child"}, defs, depth=0
+    )
+    assert cleaned_root_ref == {
+        "type": "object",
+        "properties": {"x": {"type": "integer"}},
+    }
+    assert compat._clean_output_node(
+        {"$ref": "#/$defs/Missing"}, defs, depth=0
+    ) == {"type": "object"}
+    assert compat._clean_output_node(
+        [{"title": "T", "type": "string"}], defs
+    ) == [{"type": "string"}]
+
+    class DummyMeta:
+        output_schema = None
+
+    class DummyTool:
+        description = "First paragraph.\n\nSecond paragraph."
+        parameters = {
+            "title": "Args",
+            "items": [{"title": "I", "type": "string"}],
+        }
+        fn_metadata = DummyMeta()
+
+    class DummyManager:
+        _tools = {"t": DummyTool()}
+
+    class DummyServer:
+        _tool_manager = DummyManager()
+
+    compat.compact_catalogue(DummyServer())
+    assert DummyManager._tools["t"].description == "First paragraph."
+    assert DummyManager._tools["t"].parameters == {
+        "items": [{"type": "string"}]
+    }

@@ -78,8 +78,8 @@ _RecordsToValidate = Annotated[
     Field(
         description=(
             "One or more flat payment records to validate, each a dict "
-            "of field name → value (see get_input_schema for the fields "
-            "and get_required_fields for the mandatory ones)."
+            "of field name -> value (see get_input_schema for the fields, "
+            "or pass section='required' for the mandatory ones)."
         )
     ),
 ]

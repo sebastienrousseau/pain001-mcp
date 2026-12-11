@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Sebastien Rousseau <sebastienrousseau@users.noreply.github.com>
+# SPDX-License-Identifier: Apache-2.0 OR MIT
+
 name: ci
 
 on:
@@ -10,15 +13,6 @@ permissions:
   contents: read
 
 jobs:
-  # release.yml runs `poetry install --only main`, but nothing else here
-  # uses poetry — CI installs with pip. So a poetry.lock that no longer
-  # matches pyproject.toml stays invisible until a release, and the tag
-  # has already been pushed by then. That is exactly how v0.0.61 failed:
-  #
-  #   pyproject.toml changed significantly since poetry.lock was last
-  #   generated. Run `poetry lock` to fix the lock file.
-  #
-  # Cheap job, runs on every PR, fails in seconds instead of at a tag.
   lockfile:
     name: Lockfile matches pyproject
     runs-on: ubuntu-latest
@@ -41,12 +35,16 @@ jobs:
             exit 1
           fi
 
+      - name: Verify locked dependency baseline
+        run: python scripts/check_dependencies.py
+
   test:
-    name: Test (Python ${{ matrix.python-version }})
-    runs-on: ubuntu-latest
+    name: Test (${{ matrix.os }}, Python ${{ matrix.python-version }})
+    runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
+        os: [ubuntu-latest, macos-latest]
         python-version: ["3.11", "3.12", "3.13", "3.14"]
 
     steps:
@@ -58,13 +56,8 @@ jobs:
           python-version: ${{ matrix.python-version }}
           cache: "pip"
 
-      # The hash-pinned CI set (runtime + dev tools) first, then this
-      # package with --no-deps; scripts/ci-install.sh swaps in a matching
-      # core pain001 branch for coordinated changes.
       - name: Install pain001 (from PyPI) + this package
         env:
-          # Untrusted input (a fork's branch name) passed through the
-          # environment, never interpolated into the script.
           REF: ${{ github.head_ref || github.ref_name }}
         run: scripts/ci-install.sh requirements/ci.txt
 
@@ -77,6 +70,9 @@ jobs:
       - name: Canonical README is current
         run: python scripts/render_readme.py --check
 
+      - name: Replay fuzz seed corpus
+        run: python scripts/replay_fuzz_corpus.py
+
       - name: Run tests with the 100% coverage gate
         run: |
           pytest tests/ \
@@ -88,8 +84,6 @@ jobs:
       - name: Enforce 100% docstring coverage
         run: interrogate -c pyproject.toml pain001_mcp
 
-      # The scaling guards compare each tool against itself at two batch
-      # sizes, so they do not depend on how fast this runner is.
       - name: Benchmarks and scaling guards
         run: |
           mkdir -p .benchmarks
@@ -99,20 +93,17 @@ jobs:
       - name: Upload benchmark results
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
-          name: benchmarks-py${{ matrix.python-version }}
+          name: benchmarks-${{ matrix.os }}-py${{ matrix.python-version }}
           path: .benchmarks/
 
       - name: Upload coverage XML
-        if: matrix.python-version == '3.12'
+        if: matrix.os == 'ubuntu-latest' && matrix.python-version == '3.12'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: coverage-xml
           path: coverage.xml
 
   test-all:
-    # Branch protection requires this check by name. It stands for every
-    # leg of the test matrix, so adding or dropping a version never
-    # renames a required check.
     name: Test (all)
     if: always()
     needs: test
@@ -126,7 +117,7 @@ jobs:
         run: test "$RESULT" = success
 
   lint:
-    name: Lint & Type Check
+    name: Lint, Type Check & API Breakage
     runs-on: ubuntu-latest
 
     steps:
@@ -140,8 +131,6 @@ jobs:
 
       - name: Install pain001 (from PyPI) + this package
         env:
-          # Untrusted input (a fork's branch name) passed through the
-          # environment, never interpolated into the script.
           REF: ${{ github.head_ref || github.ref_name }}
         run: scripts/ci-install.sh requirements/ci.txt
 
@@ -154,14 +143,81 @@ jobs:
       - name: Mypy
         run: mypy pain001_mcp/
 
-      # Per function: cyclomatic <= 10, cognitive <= 15, Halstead
-      # difficulty <= 30, <= 60 lines; <= 500 lines per file. Offenders that
-      # predate the gate are baselined (scripts/complexity_baseline.json,
-      # complexipy-snapshot.json); a new or worse one fails.
       - name: Complexity
         run: |
           python scripts/check_complexity.py
           complexipy pain001_mcp scripts benches examples fuzz --max-complexity-allowed 15 --quiet
+
+      - name: Public API breakage check (griffe-equivalent AST check)
+        run: make api
+
+      - name: Offline Markdown linkcheck
+        run: make linkcheck
+
+  install:
+    name: Staged install, manpage, completions & README Quick Start
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: "3.12"
+          cache: "pip"
+
+      - name: Install pain001 (from PyPI) + this package
+        env:
+          REF: ${{ github.head_ref || github.ref_name }}
+        run: scripts/ci-install.sh requirements/ci.txt
+
+      - name: Stage Unix install tree (GNUmakefile DESTDIR)
+        run: |
+          make DESTDIR="$RUNNER_TEMP/stage" install
+          for f in bin/pain001-mcp \
+                   share/man/man1/pain001-mcp.1 \
+                   share/bash-completion/completions/pain001-mcp \
+                   share/zsh/site-functions/_pain001-mcp \
+                   share/fish/vendor_completions.d/pain001-mcp.fish; do
+            test -s "$RUNNER_TEMP/stage/usr/local/$f"
+          done
+          "$RUNNER_TEMP/stage/usr/local/bin/pain001-mcp" --help
+
+      - name: Verify README Quick Start and install snippets
+        run: pytest tests/test_readme_snippets.py --no-cov -v
+
+  reproducible:
+    name: Reproducible wheel and sdist build
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: "3.12"
+          cache: "pip"
+
+      - name: Install build tooling
+        run: pip install --require-hashes -r requirements/build.txt
+
+      - name: Build twice with SOURCE_DATE_EPOCH and diff SHA-256
+        run: make reproducible
+
+  devcontainer:
+    name: Devcontainer smoke build
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Build devcontainer image and verify toolchain
+        run: |
+          docker build -t pain001-mcp-devcontainer .devcontainer
+          docker run --rm pain001-mcp-devcontainer python3 --version
+          docker run --rm pain001-mcp-devcontainer make --version
 
   examples:
     name: Examples
@@ -178,14 +234,9 @@ jobs:
 
       - name: Install pain001 (from PyPI) + this package
         env:
-          # Untrusted input (a fork's branch name) passed through the
-          # environment, never interpolated into the script.
           REF: ${{ github.head_ref || github.ref_name }}
         run: scripts/ci-install.sh requirements/ci.txt
 
-      # Every numbered example, by glob, so a new one cannot be left out
-      # (04 and 05 were, until 0.0.86). Each is self-checking and exits
-      # non-zero on a wrong result.
       - name: Run examples
         run: |
           for example in examples/[0-9]*.py; do

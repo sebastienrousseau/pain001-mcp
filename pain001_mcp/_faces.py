@@ -1,15 +1,15 @@
 # SPDX-FileCopyrightText: 2023-2026 Sebastien Rousseau <sebastienrousseau@users.noreply.github.com>
 # SPDX-License-Identifier: Apache-2.0 OR MIT
 
-"""Faces: a pain.001 document projected into another standard (pain001 >= 0.0.78).
+"""Faces: list target standards or project a pain.001 document (pain001 >= 0.0.78).
 
-Two tools over :mod:`pain001.faces` (ADR-0005 in the core repository):
-``list_faces`` names each face, its target and the bindings it accepts;
-``project_face`` returns the target payload and a loss report of every
-source element the target could not carry. The document arrives as XML
-text and goes through :func:`pain001.faces.project_face_text`, which
-never reads a server path and refuses entity declarations. The tools
-are registered in :mod:`pain001_mcp.server` with the others.
+One parameterised tool over :mod:`pain001.faces` (ADR-0005 in the core
+repository): calling ``project_face()`` with no document lists each face,
+its target and the bindings it accepts; calling ``project_face(xml_content,
+face, ...)`` returns the target payload and a loss report of every source
+element the target could not carry. The document arrives as XML text and
+goes through :func:`pain001.faces.project_face_text`, which never reads a
+server path and refuses entity declarations.
 """
 
 from __future__ import annotations
@@ -42,23 +42,39 @@ def _face_names() -> list[str]:
 
 
 _FACE_NAMES = _face_names()
-_FACE_LIST = ", ".join(f"'{name}'" for name in _FACE_NAMES) or "see list_faces"
+_FACE_LIST = (
+    ", ".join(f"'{name}'" for name in _FACE_NAMES)
+    or "call project_face() with no arguments"
+)
 
 
-_XmlContent = Annotated[
-    str,
+def _face_schema(schema: dict[str, Any]) -> None:
+    """Attach the registered face names as an enum on the string branch."""
+    if not _FACE_NAMES:
+        return
+    for branch in schema.get("anyOf", []):
+        if branch.get("type") == "string":
+            branch["enum"] = _FACE_NAMES
+
+
+_OptionalXmlContent = Annotated[
+    str | None,
     Field(
         description=(
             "The full pain.001 document as XML text (not a file path), "
-            "at most 10 MiB."
+            "at most 10 MiB. Omit together with 'face' to list every "
+            "supported face and its accepted bindings."
         )
     ),
 ]
-_FaceName = Annotated[
-    str,
+_OptionalFaceName = Annotated[
+    str | None,
     Field(
-        description=f"The target face: one of {_FACE_LIST}.",
-        json_schema_extra={"enum": _FACE_NAMES} if _FACE_NAMES else None,
+        description=(
+            f"The target face: one of {_FACE_LIST} (e.g. 'berlin_group'). "
+            "Omit together with 'xml_content' to list every supported face."
+        ),
+        json_schema_extra=_face_schema,
     ),
 ]
 _Version = Annotated[
@@ -74,9 +90,9 @@ _Bindings = Annotated[
     dict[str, Any] | None,
     Field(
         description=(
-            "Values the message does not carry, keyed as list_faces names "
-            "them (e.g. {'ConsentId': '...'} for uk_open_banking); used for "
-            "this call only."
+            "Values the message does not carry, keyed as project_face() "
+            "lists them (e.g. {'ConsentId': 'consent-1'} for "
+            "'uk_open_banking'); used for this call only."
         )
     ),
 ]
@@ -88,14 +104,6 @@ class FaceEntry(TypedDict):
     name: str
     description: str
     bindings: list[str]
-
-
-class FaceListResult(TypedDict, total=False):
-    """Every face, or an error when the library has none."""
-
-    error: str
-    count: int
-    faces: list[FaceEntry]
 
 
 class LossReportResult(TypedDict):
@@ -112,68 +120,63 @@ class LossReportResult(TypedDict):
 
 
 class FaceProjectionResult(TypedDict, total=False):
-    """The target payload and its loss report, or the face's refusal."""
+    """The target payload and its loss report, the face list, or a refusal."""
 
     error: str
+    count: int
+    faces: list[FaceEntry]
     face: str
     version: str
     payload: dict[str, Any]
     loss_report: LossReportResult
 
 
-def list_faces() -> FaceListResult:
-    """List the faces: the standards a pain.001 document can be projected into.
-
-    Use this before ``project_face`` to pick a target and to learn which
-    bindings it accepts. A binding is a value the payment message does
-    not carry, such as the UK Open Banking ``ConsentId`` agreed with the
-    bank; any key a face does not list is refused.
-
-    Delegates to :func:`pain001.faces.list_supported_faces`.
-
-    Returns:
-        ``{"count", "faces": [{"name", "description", "bindings"}, ...]}``,
-        or ``{"error": ...}`` when the installed pain001 has no faces.
-    """
-    faces = _faces_api()
-    if faces is None:
-        return {"error": FACES_MISSING}
-    entries: list[FaceEntry] = faces.list_supported_faces()
-    return {"count": len(entries), "faces": entries}
-
-
 def project_face(
-    xml_content: _XmlContent,
-    face: _FaceName,
+    xml_content: _OptionalXmlContent = None,
+    face: _OptionalFaceName = None,
     version: _Version = None,
     bindings: _Bindings = None,
 ) -> FaceProjectionResult:
-    """Project a pain.001 document into another standard's JSON shape.
+    """List supported target faces, or project a pain.001 XML document into one.
 
-    Use this to turn a payment file into the request body a UK Open
-    Banking or Berlin Group API expects, or into ISO 20022 element names,
-    and to see exactly what the target cannot carry: the loss report
-    lists every source element left out, by indexed path. A face never
-    invents a value: when the target requires an element the document
-    lacks, the answer is an ``{"error": ...}`` naming it. To check the
-    document itself first, use ``validate_xml_against_schema``.
+    Call with ``xml_content`` and ``face`` omitted to discover every
+    supported target standard (e.g. ``'berlin_group'``,
+    ``'uk_open_banking'``, ``'iso_2018'``) and the binding keys it accepts.
+    Call with both ``xml_content`` and ``face`` set to project a pain.001
+    document into that standard's JSON shape alongside a ``loss_report``
+    listing every unmapped source element path. A face never invents a
+    missing mandatory value: it returns ``{"error": ...}`` instead. To
+    validate the XML document itself against XSD and rulebooks, use
+    ``check_payment_file`` or ``validate_xml_against_schema``.
 
-    Delegates to :func:`pain001.faces.project_face_text`.
+    Delegates to :func:`pain001.faces.list_supported_faces` and
+    :func:`pain001.faces.project_face_text`.
 
     Args:
-        xml_content: The pain.001 document as XML text.
-        face: The target face.
-        version: The edition, or ``None`` to detect it.
-        bindings: Side inputs the face accepts, or ``None``.
+        xml_content: The pain.001 document as XML text, or ``None`` to list.
+        face: The target face name, or ``None`` to list.
+        version: Optional edition override (e.g. ``'pain.001.001.09'``).
+        bindings: Optional side inputs the face accepts (e.g. ``ConsentId``).
 
     Returns:
-        ``{"face", "version", "payload", "loss_report"}``, or
-        ``{"error": ...}`` when the face refuses the document or a
-        binding, or the installed pain001 has no faces.
+        ``{"count", "faces": [...]}`` when listing,
+        ``{"face", "version", "payload", "loss_report"}`` when projecting,
+        or ``{"error": ...}`` on incomplete arguments, a face refusal, or
+        an older pain001 without faces.
     """
     faces = _faces_api()
     if faces is None:
         return {"error": FACES_MISSING}
+    if xml_content is None and face is None:
+        entries: list[FaceEntry] = faces.list_supported_faces()
+        return {"count": len(entries), "faces": entries}
+    if xml_content is None or face is None:
+        return {
+            "error": (
+                "pass both xml_content and face to project a document, "
+                "or omit both to list supported faces"
+            )
+        }
     try:
         result = faces.project_face_text(
             xml_content, face, version=version, bindings=bindings

@@ -13,10 +13,10 @@ python examples/<name>.py
 | Example | Demonstrates |
 | --------- | -------------- |
 | [`01_mcp_tools.py`](01_mcp_tools.py) | Calling the MCP tools in-process - `list_message_types`, `validate_identifier`, and `generate_message` |
-| [`02_validate_pipeline.py`](02_validate_pipeline.py) | Chaining `get_required_fields`, `validate_records`, and `validate_identifier` to surface every problem before generating XML |
+| [`02_validate_pipeline.py`](02_validate_pipeline.py) | Chaining `get_input_schema(..., section="required")`, `validate_records`, and `validate_identifier` to surface every problem before generating XML |
 | [`03_parse_bank_replies.py`](03_parse_bank_replies.py) | Parsing a `camt.053` statement and a `pain.002` status report via the MCP tools (uses the bundled fixtures by default) |
-| [`04_corpus_tools.py`](04_corpus_tools.py) | The four example-corpus tools (`list_corpus_files`, `get_corpus_file`, `get_corpus_provenance`, `get_corpus_coverage`), including the error payload an older pain001 returns |
-| [`05_faces_tools.py`](05_faces_tools.py) | The two faces tools (`list_faces`, `project_face`): a corpus file projected into the Berlin Group shape with its loss report, and a refusal returned as data |
+| [`04_corpus_tools.py`](04_corpus_tools.py) | The example-corpus tools (`list_corpus_files` with `include_coverage`, `get_corpus_file` with `detail="xml"` and `detail="provenance"`), including the error payload an older pain001 returns |
+| [`05_faces_tools.py`](05_faces_tools.py) | `project_face`: listing supported faces, projecting a corpus file into the Berlin Group shape with its loss report, and returning a refusal as data |
 
 The examples import directly from `pain001_mcp.server`, so install this
 package (and the core `pain001` library it depends on) first:

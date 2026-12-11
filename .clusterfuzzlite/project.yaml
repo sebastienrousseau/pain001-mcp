@@ -1,0 +1,4 @@
+# SPDX-FileCopyrightText: 2026 Sebastien Rousseau <sebastienrousseau@users.noreply.github.com>
+# SPDX-License-Identifier: Apache-2.0 OR MIT
+language: python
+main_repo: "https://github.com/sebastienrousseau/pain001-mcp"

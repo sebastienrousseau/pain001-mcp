@@ -32,9 +32,12 @@ on Python 3.12 with Node, and finishes by running `make check`.
 ## Running every CI gate locally
 
 `make check` is the gate to run before every push. It runs, in order:
-`lint` (ruff, black), `type-check` (mypy), `complexity`, `test`
-(pytest with the 100% line and branch coverage floor), `doc-coverage`
-(interrogate at 100%) and `examples` (every `examples/[0-9]*.py`).
+`lint` (ruff, black), `type-check` (mypy), `complexity`, `deps`
+(non-increasing locked dependency baseline), `api` (stdlib AST public-API
+breakage check), `linkcheck` (offline Markdown link and anchor check),
+`fuzz-replay` (committed seed corpus replay), `test` (pytest with the
+100% line and branch coverage floor), `doc-coverage` (interrogate at
+100%) and `examples` (every `examples/[0-9]*.py`).
 
 The other workflows, and how to reproduce each one:
 

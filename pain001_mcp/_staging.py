@@ -66,12 +66,7 @@ _GENERIC_REMITTANCE = {"payment", "invoice", "transfer"}
 
 _StagedRecords = Annotated[
     list[dict],
-    Field(
-        description=(
-            "Flat payment records to stage (zero fund movement). "
-            + _RECORDS_FIELD_GUIDE
-        )
-    ),
+    Field(description=_RECORDS_FIELD_GUIDE, examples=[[{"currency": "EUR"}]]),
 ]
 _StageId = Annotated[
     str,

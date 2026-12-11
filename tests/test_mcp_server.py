@@ -21,7 +21,6 @@ from pain001_mcp._mcp_compat import (
 
 EXPECTED_TOOLS = {
     "list_message_types",
-    "get_required_fields",
     "get_input_schema",
     "validate_records",
     "suggest_record_fix",
@@ -32,30 +31,18 @@ EXPECTED_TOOLS = {
     "list_supported_formats",
     "parse_camt053",
     "parse_pain002",
-    "inspect_template",
     "validate_payment_scheme",
     "simulate_payment_batch",
-    # New in v0.0.53:
     "migrate_records",
     "validate_xml_against_schema",
     "sanitize_to_iso20022_charset",
-    # New in v0.0.55:
     "convert_mt101",
-    # New in v0.0.68 (example corpus):
     "list_corpus_files",
     "get_corpus_file",
-    "get_corpus_provenance",
-    "get_corpus_coverage",
-    # New in v0.0.78 (faces):
-    "list_faces",
     "project_face",
-    # New in v0.0.72 (dual-control simulation):
     "stage_payment_batch",
     "simulate_clearing",
     "commit_payment_batch",
-    # New in v0.0.81:
-    "list_scheme_profiles",
-    # New in v0.0.82:
     "check_payment_file",
 }
 
@@ -100,11 +87,19 @@ def test_list_message_types_returns_supported_versions():
     assert any(row["message_type"].startswith("pain.008") for row in result)
 
 
-def test_get_required_fields_returns_known_field():
+def test_get_input_schema_required_section_returns_known_field():
     """Required fields for pain.001.001.09 include known mandatory keys."""
-    fields = server.get_required_fields("pain.001.001.09")
-    assert "id" in fields
-    assert "debtor_name" in fields
+    out = server.get_input_schema("pain.001.001.09", section="required")
+    assert out["message_type"] == "pain.001.001.09"
+    assert "id" in out["required"]
+    assert "debtor_name" in out["required"]
+
+
+def test_get_input_schema_unsupported_section_returns_error():
+    """An unsupported section value returns a structured error payload."""
+    out = server.get_input_schema("pain.001.001.09", section="unknown")  # type: ignore[arg-type]
+    assert "error" in out
+    assert "Unsupported schema section" in out["error"]
 
 
 def test_get_input_schema_returns_properties():
@@ -190,11 +185,11 @@ def test_generate_message_returns_xml(sample_record):
 
 def test_invalid_message_type_returns_error_dict():
     """An unsupported message type returns an ``{"error": ...}`` dict."""
-    result = server.get_required_fields("pain.999.999.99")
+    req_result = server.get_input_schema("pain.999.999.99", section="required")
     schema_result = server.get_input_schema("pain.999.999.99")
     assert isinstance(schema_result, dict)
     assert "error" in schema_result
-    assert any("error" in str(item) for item in result)
+    assert "error" in req_result
 
 
 def test_generate_message_error_is_serializable():
@@ -471,25 +466,27 @@ def test_parse_pain002_rejects_traversal_paths(path):
 # ---------------------------------------------------------------------------
 # Ported in-tree features (parity with pain001.mcp.server)
 # ---------------------------------------------------------------------------
-def test_inspect_template_returns_columns_for_known_type():
-    """``inspect_template`` lists the bundled CSV columns."""
-    result = server.inspect_template("pain.001.001.09")
+def test_get_input_schema_columns_returns_columns_for_known_type():
+    """``get_input_schema(..., section='columns')`` lists bundled CSV columns."""
+    result = server.get_input_schema("pain.001.001.09", section="columns")
     assert result["message_type"] == "pain.001.001.09"
     assert isinstance(result["columns"], list)
     assert "id" in result["columns"]
     assert "debtor_account_IBAN" in result["columns"]
 
 
-def test_inspect_template_unknown_type_returns_error():
+def test_get_input_schema_columns_unknown_type_returns_error():
     """An unsupported type yields an ``{"error": ...}`` payload."""
-    out = server.inspect_template("pain.999.999.99")
+    out = server.get_input_schema("pain.999.999.99", section="columns")
     assert "error" in out
 
 
-def test_inspect_template_missing_file_returns_error(monkeypatch, tmp_path):
+def test_get_input_schema_columns_missing_file_returns_error(
+    monkeypatch, tmp_path
+):
     """Missing bundled CSV template surfaces a defensive error."""
     monkeypatch.setattr(_common, "TEMPLATES_DIR", tmp_path)
-    out = server.inspect_template("pain.001.001.09")
+    out = server.get_input_schema("pain.001.001.09", section="columns")
     assert "No bundled CSV template" in out["error"]
 
 
@@ -525,7 +522,7 @@ def test_build_payment_batch_prompt_mentions_message_type():
     """The prompt template names the requested message type."""
     prompt = server.build_payment_batch("pain.001.001.11")
     assert "pain.001.001.11" in prompt
-    assert "inspect_template" in prompt
+    assert "get_input_schema" in prompt
     assert "validate_records" in prompt
 
 

@@ -1,12 +1,6 @@
 # Copyright (C) 2023-2026 Pain001. All rights reserved.
 # SPDX-License-Identifier: Apache-2.0 OR MIT
-"""Tests for the faces tools, ``list_faces`` and ``project_face``.
-
-Faces ship in pain001 0.0.78. ``_faces_api`` is driven through
-``importlib`` so the absent branches (no module, or a module from before
-``project_face_text``) are covered whichever pain001 is installed; the
-other tests run against the real library and are skipped without it.
-"""
+"""Tests for ``project_face`` (listing supported faces and projecting XML)."""
 
 from __future__ import annotations
 
@@ -63,20 +57,30 @@ def test_faces_api_before_project_face_text(
     assert _faces._faces_api() is None
 
 
+def test_face_schema_handles_empty_face_names(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """When _FACE_NAMES is empty, _face_schema leaves the schema unchanged."""
+    monkeypatch.setattr(_faces, "_FACE_NAMES", [])
+    schema = {"anyOf": [{"type": "string"}, {"type": "null"}]}
+    _faces._face_schema(schema)
+    assert "enum" not in schema["anyOf"][0]
+
+
 def test_tools_report_missing_library(absent: None) -> None:
-    """With a pain001 that predates faces every tool says so."""
+    """With a pain001 that predates faces every call says so."""
     expected = {"error": _faces.FACES_MISSING}
-    assert _faces.list_faces() == expected
+    assert _faces.project_face() == expected
     assert _faces.project_face(SALARY_09, "berlin_group") == expected
     assert "0.0.78" in _faces.FACES_MISSING
 
 
 @real
-def test_list_faces_is_the_library_list() -> None:
-    """Each face with its description and bindings."""
+def test_project_face_without_args_lists_the_library_faces() -> None:
+    """Omitted xml_content and face returns each face with its bindings."""
     from pain001.faces import list_supported_faces
 
-    result = _faces.list_faces()
+    result = _faces.project_face()
     assert result == {
         "count": len(list_supported_faces()),
         "faces": list_supported_faces(),
@@ -84,6 +88,15 @@ def test_list_faces_is_the_library_list() -> None:
     names = [face["name"] for face in result["faces"]]
     assert names == _faces._FACE_NAMES == _faces._face_names() == sorted(names)
     assert all(f"'{name}'" in _faces._FACE_LIST for name in names)
+
+
+@real
+def test_project_face_rejects_partial_arguments() -> None:
+    """Supplying only xml_content or only face returns an error payload."""
+    only_xml = _faces.project_face(xml_content=SALARY_09)
+    only_face = _faces.project_face(face="berlin_group")
+    assert "pass both xml_content and face" in only_xml["error"]
+    assert "pass both xml_content and face" in only_face["error"]
 
 
 @real

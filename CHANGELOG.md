@@ -9,6 +9,56 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.0.97] - 2026-12-11
+
+### Added
+
+- Tier `L3` compliance declaration in `.compliance.yml` (`criticality: standard`,
+  `owner: sebastienrousseau`) and ADR 0005 (`docs/adr/0005-consolidate-mcp-tools-under-twenty-five.md`).
+- `DEPRECATIONS.md` and `docs/MIGRATION.md` mapping the six folded read-only
+  tools from `0.0.96` to their parameterised `0.0.97` replacements.
+- `GNUmakefile` implementing the Unix `PREFIX`/`DESTDIR` `install` and
+  `uninstall` contract, backed by `scripts/gen_cli_docs.py` (`make man`,
+  `make completions`) generating `build/man/pain001-mcp.1` and `bash`, `zsh`
+  and `fish` completions from the `argparse` CLI definition.
+- `pkg/` packaging recipes (`deb`, `rpm`, `brew`, `nix`, `aur`, `VERIFY.md`)
+  and `docs/packaging.md` for distribution maintainers, plus reproducible
+  wheel/sdist verification (`scripts/check_reproducible.py`, `make reproducible`).
+- ClusterFuzzLite configuration (`.clusterfuzzlite/Dockerfile`,
+  `.clusterfuzzlite/build.sh`, `.clusterfuzzlite/project.yaml`), pull-request
+  workflow (`.github/workflows/cflite-pr.yml`), and deterministic seed-corpus
+  replay (`fuzz/corpus/`, `scripts/replay_fuzz_corpus.py`).
+- Standard-library AST public-API breakage gate (`scripts/check_api.py`,
+  `scripts/api_baseline.json`, `make api`), locked dependency-count baseline
+  gate (`dependency-baseline.json`, `scripts/check_dependencies.py`), and
+  offline link and built-HTML author-footer checks (`scripts/check_links.py`,
+  `make linkcheck`).
+- OS x Python CI test matrix (`ubuntu-latest` and `macos-latest`), staged
+  install and README Quick Start CI smoke job, and `.devcontainer/` Docker
+  build smoke job in `.github/workflows/ci.yml`.
+
+### Changed
+
+- Consolidate the registered MCP surface from 30 tools to 24 tools per
+  `MCP-SERVER-STANDARD.md` section 4 (`<= 25` tools):
+  - `get_required_fields` and `inspect_template` fold into
+    `get_input_schema(message_type, section="schema" | "required" | "columns")`.
+  - `get_corpus_provenance` folds into
+    `get_corpus_file(scenario_id, version, variant, detail="xml" | "provenance" | "both")`.
+  - `get_corpus_coverage` folds into
+    `list_corpus_files(kind, country, version, include_coverage=True)`.
+  - `list_faces` folds into `project_face()` when called with `xml_content`
+    and `face` omitted.
+  - `list_scheme_profiles` folds into `validate_payment_scheme()` when called
+    with `records` omitted.
+- Update `README.md` (via `docs/readme-template.md` and
+  `docs/readme-values.json`) to serve the demo GIF from
+  `https://cloudcdn.pro/pain001-mcp/v1/images/demo-0.0.97.gif`, add the
+  minimum-toolchain policy table, link the family implementation plan, and
+  document Repology and static-binary applicability.
+- Replace `.github/pull_request_template.md` with the canonical portfolio
+  template.
+
 ## [0.0.96] - 2026-12-08
 
 ### Changed

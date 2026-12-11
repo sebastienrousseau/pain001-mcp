@@ -29,17 +29,18 @@ def test_the_committed_readme_has_the_canonical_shape():
 
 
 def test_every_readme_image_is_an_absolute_url():
-    """PyPI does not resolve relative paths, so every image is absolute."""
+    """PyPI does not resolve relative paths; assets come from cloudcdn.pro."""
     text = (ROOT / "README.md").read_text()
     sources = re.findall(r'(?:src|srcset)="([^"]+)"', text)
     assert sources
     assert all(source.startswith("https://") for source in sources), sources
-    prefix = (
-        f"https://raw.githubusercontent.com/sebastienrousseau/{NAME}/main/"
-    )
-    tree = [s.removeprefix(prefix) for s in sources if s.startswith(prefix)]
-    assert ".github/demo.gif" in tree
-    assert all((ROOT / path).is_file() for path in tree), tree
+    assert "raw.githubusercontent.com" not in text
+    assert any(
+        source.startswith("https://cloudcdn.pro/pain001-mcp/v1/images/demo-")
+        and source.endswith(".gif")
+        for source in sources
+    ), sources
+    assert (ROOT / ".github" / "demo.gif").is_file()
 
 
 def test_the_registry_marker_is_kept():

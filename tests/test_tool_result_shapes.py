@@ -266,19 +266,25 @@ class TestValidateXmlAgainstSchema:
         assert "pain.999.001.01" in out["error"]
 
 
-class TestInspectTemplate:
-    """``inspect_template`` returns the message type and its column list."""
+class TestGetInputSchemaSections:
+    """``get_input_schema`` returns columns or required fields by section."""
 
     def test_columns_payload_shape(self):
-        out = server.inspect_template(MT)
+        out = server.get_input_schema(MT, section="columns")
         assert set(out) == {"message_type", "columns"}
         assert out["message_type"] == MT
         assert isinstance(out["columns"], list)
         assert "payment_amount" in out["columns"]
         assert out["columns"][0] == "id"
 
+    def test_required_payload_shape(self):
+        out = server.get_input_schema(MT, section="required")
+        assert set(out) == {"message_type", "required"}
+        assert out["message_type"] == MT
+        assert "creditor_name" in out["required"]
+
     def test_unknown_message_type_is_an_error_payload(self):
-        out = server.inspect_template("pain.999.001.01")
+        out = server.get_input_schema("pain.999.001.01", section="columns")
         assert set(out) == {"error"}
         assert "pain.999.001.01" in out["error"]
 

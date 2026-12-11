@@ -1,0 +1,33 @@
+{
+  "direct_dev": [
+    "bandit",
+    "black",
+    "complexipy",
+    "fastapi",
+    "httpx",
+    "interrogate",
+    "mutmut",
+    "mypy",
+    "packaging",
+    "pytest",
+    "pytest-benchmark",
+    "pytest-cov",
+    "radon",
+    "ruff",
+    "types-jsonschema"
+  ],
+  "direct_dev_count": 15,
+  "direct_runtime": [
+    "anyio",
+    "cryptography",
+    "httpcore2",
+    "httpx2",
+    "mcp",
+    "opentelemetry-api",
+    "pain001",
+    "pain001-loader-mt101",
+    "pyjwt"
+  ],
+  "direct_runtime_count": 9,
+  "locked_total_count": 83
+}

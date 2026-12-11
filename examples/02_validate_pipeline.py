@@ -10,13 +10,13 @@ Usage:
 Shows how an agent would chain three tools to give a user fine-grained
 feedback before generating XML:
 
-1. ``get_required_fields`` — confirm we know the input contract.
-2. ``validate_records`` — surface every schema violation.
-3. ``validate_identifier`` — double-check IBAN and BIC values one by one.
+1. ``get_input_schema(..., section="required")`` - confirm the mandatory contract.
+2. ``validate_records`` - surface every schema violation.
+3. ``validate_identifier`` - double-check IBAN and BIC values one by one.
 """
 
 from pain001_mcp.server import (
-    get_required_fields,
+    get_input_schema,
     validate_identifier,
     validate_records,
 )
@@ -35,7 +35,7 @@ incomplete_record = {
 
 def main() -> None:
     """Demonstrate a validate-then-fix loop."""
-    required = get_required_fields(MESSAGE_TYPE)
+    required = get_input_schema(MESSAGE_TYPE, section="required")["required"]
     missing = [field for field in required if field not in incomplete_record]
     print(f"missing required fields: {len(missing)} (first 5: {missing[:5]})")
 

@@ -56,32 +56,41 @@ _PAIN_MESSAGE_TYPES: list[str] = sorted(valid_xml_types) + sorted(
     _MESSAGE_TYPE_ALIASES
 )
 _MSG_TYPE_LIST = ", ".join(f"'{t}'" for t in _PAIN_MESSAGE_TYPES)
-
 _MessageType = Annotated[
     str,
     Field(
-        description=(
-            "A supported ISO 20022 pain message type. Must be exactly one of: "
-            f"{_MSG_TYPE_LIST} (see list_message_types). The bare family "
-            "names 'pain.001' and 'pain.008' are accepted as aliases for "
-            "'pain.001.001.09' and 'pain.008.001.02'."
-        ),
-        json_schema_extra={"enum": _PAIN_MESSAGE_TYPES},
+        description="ISO 20022 message type (from list_message_types).",
+        examples=["pain.001.001.09"],
     ),
 ]
 
 # Every scheme profile pain001 ships, so no description names a fake one.
 _SCHEME_PROFILES: list[str] = sorted(PROFILES)
 _SCHEME_PROFILE_LIST = ", ".join(f"'{name}'" for name in _SCHEME_PROFILES)
+_SCHEME_PROFILE_CSV = "'" + ",".join(_SCHEME_PROFILES) + "'"
 
-# A comma-separated list of profile names, as pain001.validate_scheme
-# parses it: items are stripped, empty items are ignored, and at least
-# one name must remain. Profile names are lower-case words joined by
-# hyphens, so they need no escaping in an ECMA-262 pattern.
-_ONE_PROFILE = "(?:" + "|".join(_SCHEME_PROFILES) + ")"
-_PROFILE_SPEC_PATTERN = (
-    rf"^(?:\s*,)*\s*{_ONE_PROFILE}\s*(?:,\s*(?:{_ONE_PROFILE}\s*)?)*$"
-)
+
+def _compact_profile_pattern(profiles: list[str]) -> str:
+    """Factor shared hyphen prefixes into a single-pass comma-list regex."""
+    groups: dict[str, list[tuple[str, str]]] = {}
+    parts: list[str] = []
+    for name in profiles:
+        if "-" in name:
+            head, tail = name.rsplit("-", 1)
+            groups.setdefault(head, []).append((name, tail))
+        else:  # pragma: no cover - every built-in profile has a hyphen
+            parts.append(name)
+    for head, items in sorted(groups.items()):
+        if len(items) > 1:
+            tails = "|".join(tail for _, tail in items)
+            parts.append(f"{head}-(?:{tails})")
+        else:
+            parts.append(items[0][0])
+    one = "(?:" + "|".join(parts) + ")"
+    return rf"^(?:\s*,)*\s*(?:{one}\s*(?:(?:,\s*)+|$))+$"
+
+
+_PROFILE_SPEC_PATTERN = _compact_profile_pattern(_SCHEME_PROFILES)
 
 
 def _profile_schema(schema: dict[str, Any]) -> None:
@@ -105,22 +114,14 @@ def _profile_schema(schema: dict[str, Any]) -> None:
 _OptionalSchemeProfile = Annotated[
     str | None,
     Field(
-        description=(
-            "Optional payment-scheme rulebook profile to enforce, or several "
-            f"joined by commas. One of {_SCHEME_PROFILE_LIST}. Omit to skip "
-            "scheme-specific rulebook validation."
-        ),
+        description="Optional scheme profile or comma list (e.g. 'sepa-sct').",
         json_schema_extra=_profile_schema,
     ),
 ]
 _SchemeProfile = Annotated[
     str,
     Field(
-        description=(
-            "The payment-scheme rulebook profile to enforce, or several "
-            "joined by commas (e.g. 'sepa-sct,anti-duplicate'). One of "
-            f"{_SCHEME_PROFILE_LIST}. Defaults to 'sepa-sct'."
-        ),
+        description=f"Profile or comma list ({_SCHEME_PROFILE_CSV}).",
         json_schema_extra=_profile_schema,
     ),
 ]
@@ -128,32 +129,13 @@ _SchemeProfile = Annotated[
 _IdentifierChecks = Annotated[
     bool,
     Field(
-        description=(
-            "Check every IBAN (mod-97) and BIC (ISO 9362) column, as the "
-            "pain001 CLI and file loaders do (default true). Set false only "
-            "for identifiers you have verified another way, the CLI's "
-            "--no-identifier-checks."
-        )
+        description="Check IBAN (mod-97) and BIC (ISO 9362) columns (default true)."
     ),
 ]
 
 
-# What generate_message accepts per record, surfaced in the tool schema so an
-# agent can build a correct call without a discovery round-trip.
-_RECORDS_FIELD_GUIDE = (
-    "One or more flat payment records (dicts of field name → value). "
-    "Key fields (see get_input_schema for the full contract): id, date "
-    "(payment-initiation timestamp; 'YYYY-MM-DD' is accepted and rendered "
-    "as midnight), initiator_name, payment_id, requested_execution_date "
-    "('YYYY-MM-DD'), debtor_name, debtor_account_IBAN, debtor_agent_BIC, "
-    "creditor_name, creditor_account_IBAN, creditor_agent_BIC, "
-    "payment_amount (alias: 'amount'; max two decimals), currency (alias: "
-    "'payment_currency'; ISO 4217, e.g. 'EUR'), remittance_information. "
-    "batch_booking accepts JSON true/false. nb_of_txs and ctrl_sum are "
-    "computed automatically from the records and may be omitted. "
-    "payment_method defaults to 'TRF' and charge_bearer to 'SLEV'. "
-    "IBAN and BIC values are strictly validated and never coerced."
-)
+# What generate_message accepts per record, surfaced concisely in the tool schema.
+_RECORDS_FIELD_GUIDE = "Flat payment record dicts (see get_input_schema)."
 
 # Shared MCP tool annotations. Every tool in this server is a pure,
 # side-effect-free reader over the pain001 API, so all are marked

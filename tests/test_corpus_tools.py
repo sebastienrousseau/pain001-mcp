@@ -1,13 +1,6 @@
 # Copyright (C) 2023-2026 Pain001. All rights reserved.
 # SPDX-License-Identifier: Apache-2.0 OR MIT
-"""Tests for the example-corpus tools.
-
-The corpus ships in pain001 0.0.67. The lockfile may pin an older
-library, so every test drives ``_corpus_api`` through a stub module and
-covers both the present and the absent branches regardless of which
-pain001 is installed. ``test_real_corpus_when_available`` runs the same
-calls against the real library when it has the corpus.
-"""
+"""Tests for the example-corpus tools (`list_corpus_files` and `get_corpus_file`)."""
 
 from __future__ import annotations
 
@@ -184,26 +177,57 @@ def test_get_corpus_file_unknown_returns_error(stub):
     assert "no market file" in out["error"]
 
 
-def test_get_corpus_provenance_returns_sidecar(stub):
-    """The sidecar comes back as a dict; a missing file is an error."""
-    out = server.get_corpus_provenance("ch.sps.qr-bill", "pain.001.001.09")
-    assert out["scenario"] == "ch.sps.qr-bill"
-    assert "error" in server.get_corpus_provenance("nope", "pain.001.001.09")
+def test_get_corpus_file_provenance_and_both_modes(stub):
+    """detail='provenance' and detail='both' return sidecar and combined views."""
+    prov = server.get_corpus_file(
+        "ch.sps.qr-bill", "pain.001.001.09", detail="provenance"
+    )
+    assert "xml" not in prov
+    assert prov["provenance"]["scenario"] == "ch.sps.qr-bill"
+
+    both = server.get_corpus_file(
+        "ch.sps.qr-bill", "pain.001.001.09", detail="both"
+    )
+    assert both["xml"].startswith("<Document>")
+    assert both["provenance"]["scenario"] == "ch.sps.qr-bill"
+
+    assert "error" in server.get_corpus_file(
+        "nope", "pain.001.001.09", detail="provenance"
+    )
+    bad_detail = server.get_corpus_file(
+        "ch.sps.qr-bill", "pain.001.001.09", detail="invalid"  # type: ignore[arg-type]
+    )
+    assert "Unsupported corpus detail" in bad_detail["error"]
 
 
-def test_get_corpus_coverage_returns_report(stub):
-    """The coverage verdict comes back; an unknown edition is an error."""
-    assert server.get_corpus_coverage("pain.001.001.13")["complete"] is True
-    assert "error" in server.get_corpus_coverage("pain.001.001.02")
+def test_list_corpus_files_include_coverage(stub):
+    """include_coverage attaches the coverage report or returns an error."""
+    cov = server.list_corpus_files(
+        version="pain.001.001.13", include_coverage=True
+    )
+    assert cov["coverage"]["complete"] is True
+    assert "error" in server.list_corpus_files(
+        version="pain.001.001.02", include_coverage=True
+    )
+    no_ver = server.list_corpus_files(include_coverage=True)
+    assert "version is required" in no_ver["error"]
 
 
 def test_corpus_tools_report_missing_library(absent):
     """With a pain001 that predates the corpus every tool says so."""
     expected = {"error": _corpus._CORPUS_MISSING}
     assert server.list_corpus_files() == expected
+    assert (
+        server.list_corpus_files(
+            version="pain.001.001.09", include_coverage=True
+        )
+        == expected
+    )
     assert server.get_corpus_file("x", "pain.001.001.09") == expected
-    assert server.get_corpus_provenance("x", "pain.001.001.09") == expected
-    assert server.get_corpus_coverage("pain.001.001.09") == expected
+    assert (
+        server.get_corpus_file("x", "pain.001.001.09", detail="provenance")
+        == expected
+    )
     assert "0.0.67" in _corpus._CORPUS_MISSING
 
 
@@ -214,12 +238,15 @@ def test_real_corpus_when_available():
     files = server.list_corpus_files(kind="market", country="GB")
     assert files["count"] > 0
     first = files["files"][0]
-    xml = server.get_corpus_file(
-        first["scenario_id"], first["version"], first["variant"]
+    both = server.get_corpus_file(
+        first["scenario_id"],
+        first["version"],
+        first["variant"],
+        detail="both",
     )
-    assert xml["xml"].startswith("<?xml")
-    record = server.get_corpus_provenance(
-        first["scenario_id"], first["version"], first["variant"]
+    assert both["xml"].startswith("<?xml")
+    assert both["provenance"]["validation"]["xsd"]["errors"] == 0
+    cov = server.list_corpus_files(
+        version="pain.001.001.13", include_coverage=True
     )
-    assert record["validation"]["xsd"]["errors"] == 0
-    assert server.get_corpus_coverage("pain.001.001.13")["complete"] is True
+    assert cov["coverage"]["complete"] is True

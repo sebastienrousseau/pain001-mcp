@@ -49,7 +49,6 @@ _staged_for_commit = server.stage_payment_batch(MT, [RECORD])
 
 CALLS = {
     "list_message_types": {},
-    "get_required_fields": {"message_type": MT},
     "get_input_schema": {"message_type": MT},
     "validate_records": {"message_type": MT, "records": [RECORD]},
     "suggest_record_fix": {
@@ -63,9 +62,7 @@ CALLS = {
     "generate_message_async": {"message_type": MT, "records": [RECORD]},
     "parse_camt053": {"xml_file_path": "tests/fixtures/camt053_sample.xml"},
     "parse_pain002": {"xml_file_path": "tests/fixtures/pain002_sample.xml"},
-    "inspect_template": {"message_type": MT},
     "validate_payment_scheme": {"records": [RECORD]},
-    "list_scheme_profiles": {},
     "simulate_payment_batch": {
         "message_type": MT,
         "records": [RECORD],
@@ -80,9 +77,6 @@ CALLS = {
     "sanitize_to_iso20022_charset": {"value": "Zürich"},
     "list_corpus_files": {},
     "get_corpus_file": {"scenario_id": "gb.fps.single", "version": MT},
-    "get_corpus_provenance": {"scenario_id": "gb.fps.single", "version": MT},
-    "get_corpus_coverage": {"version": MT},
-    "list_faces": {},
     "project_face": {
         "xml_content": get_file("de.sepa.sct-salary", MT),
         "face": "berlin_group",
@@ -105,6 +99,11 @@ CALLS = {
 
 def _tools() -> list[str]:
     return [t.name for t in asyncio.run(server.server.list_tools())]
+
+
+def test_tool_count_stays_within_coherence_ceiling() -> None:
+    """MCP-SERVER-STANDARD.md section 4 caps each server at 25 tools."""
+    assert len(_tools()) == 24
 
 
 def test_every_tool_declares_an_output_schema() -> None:
@@ -138,11 +137,49 @@ def test_tool_result_validates_against_its_schema(name: str) -> None:
 @pytest.mark.parametrize(
     ("name", "args"),
     [
+        ("get_input_schema", {"message_type": MT, "section": "required"}),
+        ("get_input_schema", {"message_type": MT, "section": "columns"}),
+        ("validate_payment_scheme", {}),
+        (
+            "list_corpus_files",
+            {"version": MT, "include_coverage": True},
+        ),
+        (
+            "get_corpus_file",
+            {
+                "scenario_id": "gb.fps.single",
+                "version": MT,
+                "detail": "provenance",
+            },
+        ),
+        (
+            "get_corpus_file",
+            {"scenario_id": "gb.fps.single", "version": MT, "detail": "both"},
+        ),
+        ("project_face", {}),
+    ],
+)
+def test_consolidated_parameter_modes_validate_against_schema(
+    name: str, args: dict
+) -> None:
+    """Every parameterised discovery/detail mode validates its outputSchema."""
+    result = asyncio.run(server.server.call_tool(name, args))
+    text = compat.result_content(result)[0].text[:300]
+    assert not compat.result_is_error(result), text
+    assert compat.result_structured(result) is not None
+
+
+@pytest.mark.parametrize(
+    ("name", "args"),
+    [
         ("get_corpus_file", {"scenario_id": "zz.none", "version": MT}),
         ("project_face", {"xml_content": "<x/>", "face": "iso_2018"}),
         ("check_payment_file", {"xml_content": "<x/>"}),
         ("validate_identifier", {"kind": "lei", "value": "x"}),
-        ("inspect_template", {"message_type": "pain.999.001.01"}),
+        (
+            "get_input_schema",
+            {"message_type": "pain.999.001.01", "section": "columns"},
+        ),
         (
             "simulate_payment_batch",
             {"message_type": "pain.999.001.01", "records": [RECORD]},
@@ -165,8 +202,6 @@ def test_error_payloads_validate_too(name: str, args: dict) -> None:
     """The {"error": ...} answer is part of every declared shape."""
     result = asyncio.run(server.server.call_tool(name, args))
     assert not compat.result_is_error(result)
-    # mcp 1.x serialises the declared shape's other keys as None; 2.x
-    # omits them. Either way the error is the only key with a value.
     payload = compat.result_structured(result)
     filled = {key for key, value in payload.items() if value is not None}
     assert filled == {"error"}
