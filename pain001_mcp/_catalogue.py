@@ -80,14 +80,12 @@ def _template_columns(message_type: str) -> list[str]:
 
 
 def list_message_types() -> list[dict]:
-    """List every supported ISO 20022 pain message type and its human name.
-
-    Use this first, before any generation or validation call, to discover
-    the exact ``message_type`` strings this server accepts (for example
-    ``'pain.001.001.09'`` or ``'pain.008.001.08'``). Returns message-type
-    codes and display names only; pass a ``message_type`` to
-    ``get_input_schema`` to inspect its schema, required fields or CSV
-    columns, or call ``list_supported_formats`` for file-loader formats.
+    """List every supported ISO 20022 pain.001 and pain.008 message type code
+    alongside its official human display name (for example 'pain.001.001.09' or
+    'pain.008.001.08'). Call this first to discover valid message_type
+    identifiers; pass a chosen type to get_input_schema for field contracts or
+    call list_supported_formats for on-disk loader extensions. Pure in-memory
+    lookup returning {"message_type", "name"} rows with no external I/O.
 
     Returns a list of ``{"message_type": ..., "name": ...}`` dictionaries,
     one per supported message type.
@@ -102,19 +100,13 @@ def get_input_schema(
     message_type: _MessageType,
     section: _SchemaSection = "schema",
 ) -> SchemaResult:
-    """Inspect a message type's input contract: JSON Schema, required fields, or CSV columns.
-
-    Use this to learn a message type's flat-record contract before building
-    rows (e.g. ``message_type='pain.001.001.09'``):
-
-    * ``section='schema'`` (default): full JSON Schema (properties, types,
-      patterns, required list).
-    * ``section='required'``: ``{"message_type", "required"}`` listing only
-      the mandatory field names.
-    * ``section='columns'``: ``{"message_type", "columns"}`` listing the
-      ordered header columns from the bundled ``template.csv`` sample.
-
-    To check actual records against this contract, call ``validate_records``.
+    """Inspect the flat-record input contract for an ISO 20022 message_type
+    (such as 'pain.001.001.09' or family alias 'pain.001'). Select
+    section='schema' (default) for the full JSON Schema with types and
+    patterns, section='required' for mandatory field names only, or
+    section='columns' for ordered CSV template headers. Call list_message_types
+    to discover types, or pass assembled rows to validate_records; unsupported
+    types or sections return {"error": ...} without raising.
 
     Args:
         message_type: A supported ISO 20022 pain message type.
@@ -146,16 +138,14 @@ def get_input_schema(
 
 
 def list_supported_formats() -> list[dict]:
-    """List the on-disk data formats the pain001 loader can read.
+    """List every on-disk payment data format and file extension (.csv, .db,
+    .json, .jsonl, .parquet) accepted by generate_message_from_file. Use this
+    to check which local file types the loader reads (noting Parquet requires
+    the pain001[parquet] extra); for ISO 20022 XML message editions, call
+    list_message_types. Pure in-memory lookup returning {"id", "name",
+    "extension"} entries with no filesystem access.
 
-    Use this to tell a user which file extensions they may supply to
-    ``generate_message_from_file`` (e.g. ``.csv``, ``.db``, ``.json``).
-    This lists data-source formats; for ISO 20022 message types call
-    ``list_message_types``.
-
-    Returns a list of ``{"id", "name", "extension"}`` dictionaries
-    covering CSV, SQLite, JSON, JSONL, and Parquet (the last requires the
-    ``pain001[parquet]`` extra).
+    Returns a list of ``{"id", "name", "extension"}`` dictionaries.
     """
     return [dict(fmt) for fmt in _SUPPORTED_FORMATS]
 

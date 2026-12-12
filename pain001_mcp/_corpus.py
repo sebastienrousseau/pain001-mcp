@@ -144,14 +144,16 @@ def list_corpus_files(
     version: _CorpusVersion = None,
     include_coverage: _IncludeCoverage = False,
 ) -> CorpusListResult:
-    """List example corpus files, and optionally an edition's XSD coverage report.
-
-    Use this to discover ``scenario_id``, ``version`` and ``variant``
-    identifiers of the validated ISO 20022 files ``pain001`` ships
-    (e.g. ``kind='market'``, ``country='GB'``), or set
-    ``include_coverage=True`` with ``version='pain.001.001.13'`` to also
-    inspect element-path and choice-branch coverage. To fetch one market
-    scenario's XML or provenance sidecar, call ``get_corpus_file``.
+    """Discover bundled, pre-validated ISO 20022 example XML files by filtering
+    on kind ('market' for realistic country scenarios, 'coverage' for synthetic
+    XSD-branch fixtures, or None for both), two-letter country ('GB', 'CH'),
+    and message version ('pain.001.001.09'). Note the difference:
+    kind='coverage' lists synthetic XML fixture files, whereas
+    include_coverage=True (which requires version, e.g. 'pain.001.001.13')
+    attaches that edition's XSD element-path and choice-branch coverage report.
+    Pure read-only lookup returning {"count", "files", "coverage"?} or
+    {"error": ...}; pass a discovered scenario_id and version to
+    get_corpus_file to fetch its XML or provenance.
 
     Args:
         kind: ``'market'``, ``'coverage'`` or ``None`` for both.
@@ -191,14 +193,14 @@ def get_corpus_file(
     variant: _ScenarioVariant = None,
     detail: _CorpusDetail = "xml",
 ) -> CorpusFileResult:
-    """Return a validated corpus example file's XML, provenance sidecar, or both.
-
-    Use this to retrieve a ready-made market payment scenario discovered via
-    ``list_corpus_files`` (e.g. ``scenario_id='gb.chaps.property-purchase'``,
-    ``version='pain.001.001.09'``) with ``detail='xml'`` (default),
-    ``detail='provenance'`` or ``detail='both'``. To check a caller-supplied
-    payment XML document rather than reading a bundled example, use
-    ``check_payment_file``.
+    """Retrieve a bundled ISO 20022 market example discovered via
+    list_corpus_files (for example scenario_id='gb.chaps.property-purchase',
+    version='pain.001.001.09', optional bank variant). Set detail='xml'
+    (default) for the validated XML string, detail='provenance' for its
+    SHA-256, rule sources, confidence tier, and validation-ladder record, or
+    detail='both' for both payloads together. Closed-world read-only lookup
+    over packaged fixtures returning {"error": ...} on unknown scenarios; to
+    validate your own XML document, choose check_payment_file.
 
     Args:
         scenario_id: The market scenario identifier.

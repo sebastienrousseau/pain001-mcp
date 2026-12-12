@@ -288,3 +288,22 @@ def test_catalogue_fits_passmcp_token_budgets():
     over = [(name, tok) for name, tok in weights if tok > 500]
     assert over == []
     assert sum(tok for _, tok in weights) <= 10_000
+
+
+def test_tool_descriptions_carry_disambiguation_and_behavior():
+    """Every wire tool description states multi-sentence behavior and sibling routing."""
+    tools = _tools()
+    names = {tool.name for tool in tools}
+    banned = ("``", ":func:", ":class:", ":mod:", "pain001 check", "REST API")
+    for tool in tools:
+        desc = (tool.description or "").strip()
+        sentences = [s for s in re.split(r"(?<=[.!?])\s+", desc) if s]
+        assert len(sentences) >= 2 and len(desc) >= 150, (tool.name, desc)
+        for marker in banned:
+            assert marker not in desc, (tool.name, marker, desc)
+        siblings = {
+            other
+            for other in names - {tool.name}
+            if re.search(rf"\b{re.escape(other)}\b", desc)
+        }
+        assert siblings, f"{tool.name} names no sibling tool for routing"

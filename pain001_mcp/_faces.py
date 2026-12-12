@@ -61,9 +61,8 @@ _OptionalXmlContent = Annotated[
     str | None,
     Field(
         description=(
-            "The full pain.001 document as XML text (not a file path), "
-            "at most 10 MiB. Omit together with 'face' to list every "
-            "supported face and its accepted bindings."
+            "Full pain.001 XML text (<= 10 MiB, not a path). "
+            "Omit with 'face' to list faces and bindings."
         )
     ),
 ]
@@ -71,8 +70,7 @@ _OptionalFaceName = Annotated[
     str | None,
     Field(
         description=(
-            f"The target face: one of {_FACE_LIST} (e.g. 'berlin_group'). "
-            "Omit together with 'xml_content' to list every supported face."
+            f"Target face ({_FACE_LIST}); omit with 'xml_content' to list."
         ),
         json_schema_extra=_face_schema,
     ),
@@ -81,8 +79,7 @@ _Version = Annotated[
     str | None,
     Field(
         description=(
-            "The pain.001 edition, e.g. 'pain.001.001.09'; omit to detect "
-            "it from the document's namespace."
+            "Edition override, e.g. 'pain.001.001.09'; omit to detect from XML."
         )
     ),
 ]
@@ -90,9 +87,8 @@ _Bindings = Annotated[
     dict[str, Any] | None,
     Field(
         description=(
-            "Values the message does not carry, keyed as project_face() "
-            "lists them (e.g. {'ConsentId': 'consent-1'} for "
-            "'uk_open_banking'); used for this call only."
+            "Extra face bindings, e.g. {'ConsentId': 'c-1'} for "
+            "'uk_open_banking'."
         )
     ),
 ]
@@ -137,20 +133,14 @@ def project_face(
     version: _Version = None,
     bindings: _Bindings = None,
 ) -> FaceProjectionResult:
-    """List supported target faces, or project a pain.001 XML document into one.
-
-    Call with ``xml_content`` and ``face`` omitted to discover every
-    supported target standard (e.g. ``'berlin_group'``,
-    ``'uk_open_banking'``, ``'iso_2018'``) and the binding keys it accepts.
-    Call with both ``xml_content`` and ``face`` set to project a pain.001
-    document into that standard's JSON shape alongside a ``loss_report``
-    listing every unmapped source element path. A face never invents a
-    missing mandatory value: it returns ``{"error": ...}`` instead. To
-    validate the XML document itself against XSD and rulebooks, use
-    ``check_payment_file`` or ``validate_xml_against_schema``.
-
-    Delegates to :func:`pain001.faces.list_supported_faces` and
-    :func:`pain001.faces.project_face_text`.
+    """List supported payment API projection faces when called with no
+    arguments, or project an in-memory pain.001 XML string into a target
+    standard ('berlin_group', 'uk_open_banking', or 'iso_2018') with optional
+    bindings. Closed-world read-only transform that refuses XML entities, never
+    invents missing mandatory fields, and returns {"face", "version",
+    "payload", "loss_report"} listing unmapped paths, or {"error": ...} on
+    incomplete inputs. For XML validity checks, see check_payment_file or
+    validate_xml_against_schema.
 
     Args:
         xml_content: The pain.001 document as XML text, or ``None`` to list.

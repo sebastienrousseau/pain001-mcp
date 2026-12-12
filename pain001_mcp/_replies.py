@@ -37,18 +37,15 @@ def parse_camt053(
         ),
     ] = None,
 ) -> Camt053Result:
-    """Parse a camt.053 bank-statement XML file on disk into structured data.
-
-    Use this to read a bank's account statement (the reply that confirms
-    settlement) into a header + entry list. Reads ``xml_file_path`` from the
-    local filesystem. For the payment-status reply (accepted/rejected per
-    transaction) use ``parse_pain002`` instead; to validate a camt.053
-    string you already hold, this is not it — this tool needs a file path.
-
-    Wraps :func:`pain001.parse_camt053_statement`. When ``xsd_file_path``
-    is provided, the document is first validated against that XSD; on a
-    schema or parse error the tool returns ``{"error": ...}`` rather than
-    raising.
+    """Parse a camt.053 bank-to-customer account statement XML file from local
+    disk (xml_file_path) into structured statement headers, balances, and
+    booked transaction entries. Optionally validates against a local camt.053
+    XSD (xsd_file_path) first, enforces read-only path guards, and returns
+    structured JSON (including multi-statement payloads under "statements") or
+    {"error": ...} on missing files, malformed XML, or XSD mismatches. Choose
+    this for settled bank statements; for per-payment acceptance or rejection
+    acknowledgements choose parse_pain002, and for pain.001 or pain.008
+    initiation XML checks see check_payment_file.
 
     Args:
         xml_file_path: Filesystem path to the camt.053 XML statement.
@@ -89,17 +86,15 @@ def parse_pain002(
         ),
     ] = None,
 ) -> Pain002Result:
-    """Parse a pain.002 payment-status report file on disk into structured data.
-
-    Use this to read the bank's acknowledgement of a submitted pain.001 —
-    the per-transaction accepted/rejected status and reason codes. Reads
-    ``xml_file_path`` from the local filesystem. For the account statement
-    that later confirms booked entries, use ``parse_camt053`` instead.
-
-    Wraps :func:`pain001.parse_pain002_report`. When ``xsd_file_path`` is
-    provided, the document is first validated against that XSD; on a
-    schema or parse error the tool returns ``{"error": ...}`` rather than
-    raising.
+    """Parse a pain.002 customer payment status report XML file from local disk
+    (xml_file_path) into structured group-header statuses, per-transaction
+    acceptance or rejection codes, and status reasons. Optionally validates
+    against a local pain.002 XSD (xsd_file_path) first, reads strictly through
+    path-guarded local I/O, and returns structured JSON or {"error": ...} on
+    missing paths, invalid XML, or schema violations without raising
+    exceptions. Choose this for bank submission acknowledgements; for settled
+    account statements choose parse_camt053, and for pain.001 or pain.008 XML
+    validation choose check_payment_file or validate_xml_against_schema.
 
     Args:
         xml_file_path: Filesystem path to the pain.002 XML report.

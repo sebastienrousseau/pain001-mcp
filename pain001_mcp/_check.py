@@ -49,13 +49,13 @@ _PRESETS = _presets()
 _XmlContent = Annotated[
     str,
     Field(
-        description="Full pain.001 or pain.008 XML text (not a path, <= 10 MiB)."
+        description="pain.001/pain.008 XML string (<= 10 MiB).",
     ),
 ]
 _Schematron = Annotated[
     str | None,
     Field(
-        description="Optional Schematron rulebook preset (see enum).",
+        description="Schematron preset.",
         json_schema_extra={"enum": _PRESETS} if _PRESETS else None,
     ),
 ]
@@ -88,17 +88,10 @@ def check_payment_file(
     scheme: _OptionalSchemeProfile = None,
     schematron: _Schematron = None,
 ) -> CheckResult:
-    """Check an existing pain.001 or pain.008 file, as ``pain001 check`` does.
-
-    Use this on a payment file that already exists (one a bank returned,
-    another system wrote, or an earlier run produced) to learn whether it
-    is valid and why not. ``validate_records`` checks rows before
-    generation; this checks the XML itself: its message type's XSD, the
-    cross-element rules of the message definition, and the scheme
-    profiles and Schematron preset asked for. Every rung runs, so all
-    problems come back at once.
-
-    Delegates to :func:`pain001.check.check_document`.
+    """Verify an in-memory pain.001 or pain.008 XML string across auto-detected
+    XSD, cross-element rules, and optional scheme or Schematron presets,
+    returning all findings at once or {"error": ...} (DTDs refused). See
+    validate_xml_against_schema, validate_records, or parse_pain002.
 
     Args:
         xml_content: The document as XML text.

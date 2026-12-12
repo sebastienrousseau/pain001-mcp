@@ -59,8 +59,7 @@ _MSG_TYPE_LIST = ", ".join(f"'{t}'" for t in _PAIN_MESSAGE_TYPES)
 _MessageType = Annotated[
     str,
     Field(
-        description="ISO 20022 message type (from list_message_types).",
-        examples=["pain.001.001.09"],
+        description="Message type, e.g. 'pain.001.001.09'.",
     ),
 ]
 
@@ -113,14 +112,14 @@ def _profile_schema(schema: dict[str, Any]) -> None:
 _OptionalSchemeProfile = Annotated[
     str | None,
     Field(
-        description="Optional scheme profile or comma list (e.g. 'sepa-sct').",
+        description="Scheme(s), e.g. 'sepa-sct'.",
         json_schema_extra=_profile_schema,
     ),
 ]
 _SchemeProfile = Annotated[
     str,
     Field(
-        description=f"Profile or comma list ({_SCHEME_PROFILE_CSV}).",
+        description=f"Scheme(s): {_SCHEME_PROFILE_CSV}.",
         json_schema_extra=_profile_schema,
     ),
 ]
@@ -134,7 +133,7 @@ _IdentifierChecks = Annotated[
 
 
 # What generate_message accepts per record, surfaced concisely in the tool schema.
-_RECORDS_FIELD_GUIDE = "Flat payment record dicts (see get_input_schema)."
+_RECORDS_FIELD_GUIDE = "Flat payment dicts (see get_input_schema)."
 
 # Shared MCP tool annotations. Every tool in this server is a pure,
 # side-effect-free reader over the pain001 API, so all are marked

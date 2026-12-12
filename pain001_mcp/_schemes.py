@@ -30,12 +30,12 @@ from pain001_mcp._shapes import (
 _OptionalSchemeRecords = Annotated[
     list[dict] | None,
     Field(
-        description="Payment records to validate, or omit to list profiles."
+        description="Records to validate, or omit to list.",
     ),
 ]
 _SimulatedRecords = Annotated[
     list[dict],
-    Field(description=_RECORDS_FIELD_GUIDE, examples=[[{"currency": "EUR"}]]),
+    Field(description=_RECORDS_FIELD_GUIDE),
 ]
 
 #: Debtor, creditor, amount, currency and execution date of one payment.
@@ -67,18 +67,9 @@ def validate_payment_scheme(
     records: _OptionalSchemeRecords = None,
     profile: _SchemeProfile = "sepa-sct",
 ) -> SchemeResult:
-    """List supported scheme rulebook profiles, or validate records against one.
-
-    Call with ``records`` omitted to discover every payment-scheme profile
-    the core ships (e.g. ``'sepa-sct'``, ``'uk-fps'``, ``'us-ach'``), its
-    rule-id prefix and its source documents. Pass ``records`` and a
-    ``profile`` (default ``'sepa-sct'``, or comma-joined such as
-    ``'sepa-sct,anti-duplicate'``) to enforce scheme business rules (field
-    lengths, character sets, currency and BIC mandates). For structural row
-    and JSON Schema checks, use ``validate_records``; for full batch totals
-    and duplicate detection together, use ``simulate_payment_batch``.
-
-    Delegates to :func:`pain001.validate_scheme` when ``records`` is given.
+    """List scheme profiles if records is omitted, or check flat payment dicts
+    against profile rules ('sepa-sct'), returning all violations or {"error":
+    ...}. See validate_records for schema checks.
 
     Args:
         records: Payment records as a list of flat dicts, or ``None`` to list.
@@ -191,20 +182,9 @@ def simulate_payment_batch(
     records: _SimulatedRecords,
     scheme: _OptionalSchemeProfile = None,
 ) -> SimulatePaymentBatchResult:
-    """Simulate and pre-flight a payment batch before XML generation.
-
-    Performs comprehensive pre-flight verification without generating XML
-    or staging files:
-
-    1. Validates records against the message type's JSON Schema.
-    2. Validates records against an optional payment-scheme rulebook.
-    3. Computes control sums grouped by currency.
-    4. Calculates unique debtor and creditor account counts.
-    5. Detects intra-batch duplicate transactions (same debtor, creditor,
-       amount, currency, and execution date).
-
-    Returns a structured verdict with totals, sums by currency, duplicate
-    findings, and schema/scheme errors.
+    """Stateless dry run on flat payment dicts: checks schema and scheme rules,
+    totals amounts by currency, and flags duplicate rows (or {"error": ...}).
+    For token-gated commits, see stage_payment_batch.
 
     Args:
         message_type: A supported ISO 20022 pain message type.

@@ -204,15 +204,15 @@ def simulate_clearing(
     stage_id: _StageId,
     clearing_system: _ClearingSystem = "EPC-SEPA",
 ) -> SimulateClearingResult:
-    """Simulate settlement and clearing network execution for a staged batch.
-
-    Evaluates network-specific rulebooks and clearing constraints:
-    - EPC-SEPA: EUR currency mandate, SEPA-zone IBAN prefixes, SLEV charge bearer.
-    - FedNow: USD instant gross settlement eligibility.
-    - US-ACH: USD next-day clearing cycle routing.
-    - SWIFT-MX: Cross-border correspondent banking BIC routing.
-    - CHAPS: Same-day RTGS high-value GBP clearing.
-    - BACS: Three-day GBP direct credit clearing.
+    """Simulate clearing-rail eligibility, currency/BIC/IBAN routing rules, and
+    settlement cut-off windows ('EPC-SEPA', 'FedNow', 'US-ACH', 'SWIFT-MX',
+    'CHAPS', or 'BACS') against an uncommitted stage_id created by
+    stage_payment_batch. Pure read-only check that leaves the staged batch and
+    its confirmation_token intact, returning {"clearing_status": "ACCEPTED" or
+    "REJECTED", "settlement_window", "checks"} or {"error": ...} if stage_id is
+    unknown, expired, or committed. Run stage_payment_batch first to obtain
+    stage_id, or choose simulate_payment_batch for stateless pre-flight checks
+    without staging; finalize approved batches with commit_payment_batch.
 
     Args:
         stage_id: Staging identifier from stage_payment_batch.
