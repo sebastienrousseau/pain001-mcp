@@ -66,7 +66,6 @@ _MessageType = Annotated[
 
 # Every scheme profile pain001 ships, so no description names a fake one.
 _SCHEME_PROFILES: list[str] = sorted(PROFILES)
-_SCHEME_PROFILE_LIST = ", ".join(f"'{name}'" for name in _SCHEME_PROFILES)
 _SCHEME_PROFILE_CSV = "'" + ",".join(_SCHEME_PROFILES) + "'"
 
 

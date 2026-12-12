@@ -103,10 +103,76 @@ def _resolve_prompts() -> tuple[Any, Any]:
 UserMessage, AssistantMessage = _resolve_prompts()
 
 
+def _wrap_sep2164_http(app: Any) -> Any:
+    """Serve SEP-2164 missing-resource -32602 JSON-RPC replies with HTTP 200."""
+
+    async def _asgi(scope: Any, receive: Any, send: Any) -> None:
+        """Intercept HTTP 400 SEP-2164 resource errors and return HTTP 200."""
+        if scope["type"] != "http":
+            await app(scope, receive, send)
+            return
+        start: dict[str, Any] | None = None
+
+        async def _send(msg: dict[str, Any]) -> None:
+            """Buffer HTTP 400 start frames until body inspection finishes."""
+            nonlocal start
+            if msg["type"] == "http.response.start" and msg["status"] == 400:
+                start = dict(msg)
+                return
+            if start is not None:
+                if b'"data":{"uri":' in msg.get("body", b""):
+                    start["status"] = 200
+                await send(start)
+                start = None
+            await send(msg)
+
+        await app(scope, receive, _send)
+
+    return _asgi
+
+
+def _install_modern_shims(server: Any) -> None:
+    """Align mcp 2.x Streamable HTTP discovery and SEP-2164 status codes."""
+    import mcp.types as types
+    from mcp_types.version import (
+        HANDSHAKE_PROTOCOL_VERSIONS,
+        MODERN_PROTOCOL_VERSIONS,
+    )
+
+    low = server._lowlevel_server
+    http_versions = [
+        *MODERN_PROTOCOL_VERSIONS,
+        *HANDSHAKE_PROTOCOL_VERSIONS,
+    ]
+    stdio_versions = list(MODERN_PROTOCOL_VERSIONS)
+
+    async def _discover(ctx: Any, _params: Any) -> Any:
+        """Declare handshake fallback revisions only on HTTP requests."""
+        versions = http_versions if ctx.request is not None else stdio_versions
+        return types.DiscoverResult(
+            supported_versions=versions,
+            capabilities=low.get_capabilities(
+                protocol_version=ctx.protocol_version
+            ),
+            instructions=low.instructions,
+        )
+
+    low.add_request_handler("server/discover", types.RequestParams, _discover)
+    orig_http_app = server.streamable_http_app
+
+    def _http_app(*args: Any, **kwargs: Any) -> Any:
+        """Wrap the Starlette Streamable HTTP app with SEP-2164 handling."""
+        return _wrap_sep2164_http(orig_http_app(*args, **kwargs))
+
+    server.streamable_http_app = _http_app
+
+
 def build_server(name: str, version: str) -> Any:
     """Construct the MCP server, reporting ``version`` in ``serverInfo``."""
     if MCP_MAJOR >= 2:
-        return MCPServer(name, version=version)
+        built = MCPServer(name, version=version)
+        _install_modern_shims(built)
+        return built
 
     server = MCPServer(name)  # pragma: no cover  (FastMCP on 1.x)
     server._mcp_server.version = version  # pragma: no cover

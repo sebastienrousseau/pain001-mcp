@@ -4,7 +4,7 @@
 # ClusterFuzzLite build script: compile every fuzz/fuzz_*.py harness into $OUT.
 
 pip3 install --require-hashes -r "$SRC/pain001-mcp/requirements/runtime.txt"
-pip3 install --no-deps "$SRC/pain001-mcp"
+export PYTHONPATH="$SRC/pain001-mcp:${PYTHONPATH:-}"
 
 for harness in "$SRC"/pain001-mcp/fuzz/fuzz_*.py; do
   name="$(basename "$harness" .py)"

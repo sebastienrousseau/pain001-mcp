@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0 OR MIT
 
 pkgname=pain001-mcp
-pkgver=0.0.97
+pkgver=0.0.98
 pkgrel=1
 pkgdesc="Model Context Protocol server for ISO 20022 pain.001 payment files"
 arch=('any')

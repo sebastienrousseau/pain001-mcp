@@ -13,7 +13,7 @@ integrity.
 git clone https://github.com/sebastienrousseau/pain001-mcp
 cd pain001-mcp
 git config gpg.ssh.allowedSignersFile KEYS.asc
-git verify-tag v0.0.97
+git verify-tag v0.0.98
 ```
 
 ## 2. PyPI wheel, sdist and SLSA provenance
@@ -22,9 +22,9 @@ git verify-tag v0.0.97
 provenance attestations:
 
 ```bash
-python -m pip download pain001-mcp==0.0.97 --no-deps -d dist/
+python -m pip download pain001-mcp==0.0.98 --no-deps -d dist/
 shasum -a 256 dist/*
-gh attestation verify dist/pain001_mcp-0.0.97-py3-none-any.whl --owner sebastienrousseau
+gh attestation verify dist/pain001_mcp-0.0.98-py3-none-any.whl --owner sebastienrousseau
 ```
 
 ## 3. Keyless Cosign signatures
@@ -34,25 +34,25 @@ Fulcio and Rekor:
 
 ```bash
 cosign verify-blob \
-  --certificate dist/pain001_mcp-0.0.97-py3-none-any.whl.pem \
-  --signature dist/pain001_mcp-0.0.97-py3-none-any.whl.sig \
-  --certificate-identity-regexp "https://github.com/sebastienrousseau/pain001-mcp/.github/workflows/release.yml@refs/tags/v0.0.97" \
+  --certificate dist/pain001_mcp-0.0.98-py3-none-any.whl.pem \
+  --signature dist/pain001_mcp-0.0.98-py3-none-any.whl.sig \
+  --certificate-identity-regexp "https://github.com/sebastienrousseau/pain001-mcp/.github/workflows/release.yml@refs/tags/v0.0.98" \
   --certificate-oidc-issuer "https://token.actions.githubusercontent.com" \
-  dist/pain001_mcp-0.0.97-py3-none-any.whl
+  dist/pain001_mcp-0.0.98-py3-none-any.whl
 ```
 
 ## 4. SBOMs and release facts
 
 Each release attaches:
 
-- `pain001-mcp-v0.0.97.cdx.json` (CycloneDX SBOM)
-- `pain001-mcp-v0.0.97.spdx.json` (SPDX SBOM)
-- `pain001-mcp-v0.0.97.licenses.json` (dependency licences)
-- `pain001-mcp-0.0.97.facts.json` (registered tools, resources, prompts and version floors)
+- `pain001-mcp-v0.0.98.cdx.json` (CycloneDX SBOM)
+- `pain001-mcp-v0.0.98.spdx.json` (SPDX SBOM)
+- `pain001-mcp-v0.0.98.licenses.json` (dependency licences)
+- `pain001-mcp-0.0.98.facts.json` (registered tools, resources, prompts and version floors)
 
 ## 5. Container image
 
 ```bash
-gh attestation verify oci://ghcr.io/sebastienrousseau/pain001-mcp:0.0.97 \
+gh attestation verify oci://ghcr.io/sebastienrousseau/pain001-mcp:0.0.98 \
   --owner sebastienrousseau
 ```

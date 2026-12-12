@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0 OR MIT
 
 Name:           pain001-mcp
-Version:        0.0.97
+Version:        0.0.98
 Release:        1%{?dist}
 Summary:        Model Context Protocol server for ISO 20022 pain.001 payment files
 License:        Apache-2.0 OR MIT

@@ -6,8 +6,8 @@ class Pain001Mcp < Formula
 
   desc "Model Context Protocol server for ISO 20022 pain.001 payment files"
   homepage "https://pain001.com"
-  url "https://files.pythonhosted.org/packages/source/p/pain001_mcp/pain001_mcp-0.0.97.tar.gz"
-  version "0.0.97"
+  url "https://files.pythonhosted.org/packages/source/p/pain001_mcp/pain001_mcp-0.0.98.tar.gz"
+  version "0.0.98"
   license any_of: ["Apache-2.0", "MIT"]
 
   depends_on "python@3.12"
