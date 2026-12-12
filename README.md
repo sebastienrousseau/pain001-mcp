@@ -68,7 +68,7 @@ python -m pip install pain001-mcp
 
 > **Latest release: v0.0.98**: released in lockstep with the pain001 suite.
 > Requires `pain001 >= 0.0.98` and `pain001-loader-mt101 >= 0.0.98` at suite
-> publication (compatibility floor `>= 0.0.97` during staged branch CI) and
+> publication and
 > exposes 24 typed MCP tools (see [`DEPRECATIONS.md`](DEPRECATIONS.md)).
 
 Stage the CLI launcher, generated manpage and shell completions with `GNUmakefile`:
@@ -282,7 +282,7 @@ Report vulnerabilities according to [`SECURITY.md`](SECURITY.md).
 
 ## Documentation
 
-Latest release: `v0.0.98` (requires `pain001 >= 0.0.98` and `pain001-loader-mt101 >= 0.0.98` at coordinated suite publication; branch floor `>= 0.0.97` during staged rollout).
+Latest release: `v0.0.98` (requires `pain001 >= 0.0.98` and `pain001-loader-mt101 >= 0.0.98` at coordinated suite publication).
 
 [What is pain.001?](https://pain001.com/pain-001/) · [User manual](https://sebastienrousseau.com/pain001-mcp/) · [API reference](https://sebastienrousseau.com/pain001-mcp/api.html) ·
 [Tool catalogue](docs/tools.md) · [Developer guide](DEVELOPMENT.md) · [Architecture](ARCHITECTURE.md) ·

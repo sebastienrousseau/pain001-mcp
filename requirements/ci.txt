@@ -1556,15 +1556,15 @@ packaging==26.4 \
     #   pip-audit
     #   pip-requirements-parser
     #   pytest
-pain001==0.0.97 \
-    --hash=sha256:344b5119524a384e2f94cfdfb2c83be3d226447aea5d381df61456a4a6c3c376 \
-    --hash=sha256:34c21a3d1213a69bd7f4627bb31f774313da805590952ea376f2fc37e42b2930
+pain001==0.0.98 \
+    --hash=sha256:99fc836818b207c1ff848920304768534aee990f5b8cc2b5dc070571bda4f662 \
+    --hash=sha256:9d3442a83f7d81b6d29a3dc4d0036ae1cb9d9df4be36f3473ce54f5d3b2832fd
     # via
     #   -r requirements/runtime.in
     #   pain001-loader-mt101
-pain001-loader-mt101==0.0.97 \
-    --hash=sha256:083ce60affb4ff92f02649c4296d038f9f7af0e08747bfe385d31aa62d94685a \
-    --hash=sha256:1ba41f6fd111c019e8686a5f3b136c64e176545ab181bbe06d51304a1ea6421a
+pain001-loader-mt101==0.0.98 \
+    --hash=sha256:932ac164b2fe95bd9eec42d901f0d7d35d7d93974d2bbf5e815cad8aaa0c30ba \
+    --hash=sha256:a1014c8ffec4d962d1621d2ab917583e973e2848cff734cc1e1e7340fb48095a
     # via -r requirements/runtime.in
 pathspec==1.1.1 \
     --hash=sha256:17db5ecd524104a120e173814c90367a96a98d07c45b2e10c2f3919fff91bf5a \
