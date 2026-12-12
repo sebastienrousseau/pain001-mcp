@@ -90,29 +90,17 @@ def validate_records(
     records: _RecordsToValidate,
     identifier_checks: _IdentifierChecks = True,
 ) -> ValidateRecordsResult:
-    """Validate flat records the way the pain001 CLI and REST API do.
-
-    Use this before ``generate_message``: it runs the core's validation
-    ladder (pain001.validate), so a batch it accepts is one the CLI,
-    the REST API and ``generate_message`` accept, and a batch it
-    refuses is refused there too. The ladder checks the row contract
-    (required fields, amounts, booleans, dates), every IBAN and BIC
-    (unless ``identifier_checks`` is false), that the rows form one
-    payment information block, then the message type's JSON Schema
-    (for example an ISO 4217 currency). For payment-scheme rulebook
-    checks (SEPA field lengths, charset, etc.) also run
-    ``validate_payment_scheme``.
-
-    The row contract and identifier checks refuse the batch as a whole
-    (``valid_count`` 0) and name the first problems; the schema check
-    then reports every row. Each error carries ``row`` (from 0),
-    ``line`` (from 1), ``path`` (the field), ``code`` (the core's
-    stable ``P001-E...`` issue code) and ``message``, which never
-    repeats the value.
-
-    Returns a report ``{"valid": bool, "total": int, "valid_count": int,
-    "errors": [...]}``, or ``{"error": ...}`` for rows that do not form
-    one batch, an empty list or an unknown message type.
+    """Validate in-memory flat payment dictionaries against an ISO 20022
+    message_type ('pain.001.001.09', 'pain.008.001.08', or alias 'pain.001')
+    for required fields, amounts, dates, single-batch consistency, JSON Schema
+    rules, and IBAN/BIC checksums (set identifier_checks=False to skip IBAN/BIC
+    checks). Runs on copies without mutating caller dicts, rejects batch-level
+    contract or identifier faults upfront (valid_count=0), otherwise checks
+    every row in one pass and returns {"valid", "total", "valid_count",
+    "errors"} with row, line, path, and P001-E... codes (or {"error": ...} for
+    empty batches or unknown types). Prefer this for pre-generation row checks;
+    see validate_payment_scheme for rail rulebooks, check_payment_file for
+    existing XML documents, or validate_identifier for one IBAN/BIC.
 
     Args:
         message_type: A supported ISO 20022 pain message type.
@@ -137,11 +125,14 @@ def suggest_record_fix(
     ],
     message_type: _MessageType = "pain.001.001.03",
 ) -> dict[str, Any]:
-    """Suggest deterministic, review-only fixes to non-financial fields.
-
-    Returns patches or a cannot_autofix reason. Never changes IBANs, BICs,
-    accounts, amounts or currencies, even for whitespace. Review every
-    candidate and validate the full record before generating a payment.
+    """Suggest deterministic, review-only patches for non-financial fields on a
+    single flat payment record given one validation_error dict (carrying
+    field/path and rule/code keys from validate_records) and a message_type
+    schema. Never alters input dicts and strictly refuses autofixes on
+    financial or routing fields (IBANs, BICs, account numbers, amounts,
+    currencies), returning candidate patches, a cannot_autofix reason, or
+    {"error": ...}. Apply accepted patches yourself and re-verify with
+    validate_records or sanitize_to_iso20022_charset.
 
     Args:
         record: A flat payment record, left unchanged.
@@ -184,15 +175,14 @@ def validate_identifier(
         ),
     ],
 ) -> ValidateIdentifierResult:
-    """Validate a single financial identifier (IBAN or BIC).
-
-    Use this for a one-off identifier check with a clear pass/fail and
-    reason. To validate identifiers embedded across a whole batch, prefer
-    ``validate_records`` / ``validate_payment_scheme`` instead of calling
-    this per field.
-
-    Returns ``{"kind": str, "value": str, "valid": bool, "error": str}``
-    (the ``error`` key is present only when ``valid`` is ``False``).
+    """Validate a single financial routing identifier string by running ISO
+    13616 mod-97 country-length checks when kind='iban' or ISO 9362
+    8/11-character structural checks when kind='bic' (case-insensitive). Pure
+    in-memory check returning {"kind", "value", "valid"} plus a diagnostic
+    "error" reason when invalid or kind is unsupported. Choose this for
+    standalone IBAN/BIC verification; for whole payment batches,
+    validate_records and validate_payment_scheme check all embedded identifiers
+    in one call.
 
     Args:
         kind: One of ``"iban"`` or ``"bic"`` (case-insensitive).
@@ -255,18 +245,13 @@ def migrate_records(
     from_version: _FromVersion,
     to_version: _ToVersion,
 ) -> MigrateResult:
-    """Migrate flat payment records between two pain.001 schema versions.
-
-    Use this to upgrade/downgrade records when your bank requires a
-    different pain.001 version than your source data uses (e.g. move
-    ``.03`` rows to ``.09``); it reports which fields were renamed, derived,
-    or dropped. This transforms records only — run ``validate_records``
-    afterwards, then ``generate_message`` to emit XML.
-
-    Wraps :class:`pain001.migration.VersionMapper`. Returns the
-    migrated rows plus a summary of which fields were renamed,
-    derived, or dropped; ``{"error": ...}`` if either version is
-    unsupported.
+    """Transform in-memory flat payment record dicts from one pain.001 edition
+    (from_version, e.g. 'pain.001.001.03') to another (to_version, e.g.
+    'pain.001.001.09'), mapping renamed elements and synthesising or dropping
+    edition-specific fields on copies. Pure in-memory conversion returning
+    {"records", "migrated", "from", "to"}, or {"error": ...} when an edition is
+    unsupported. Verify migrated rows with validate_records and render XML with
+    generate_message; to convert legacy SWIFT MT101 text, see convert_mt101.
 
     Args:
         records: Records in the ``from_version`` shape.
@@ -319,26 +304,16 @@ def sanitize_to_iso20022_charset(
     value: _FreeText,
     charset: _Charset = "SWIFT_X",
 ) -> SanitiseResult:
-    """Sanitise one free-text field to a SWIFT / ISO 20022 character set.
-
-    Use this on a single free-text value (name, remittance info) to
-    transliterate accents and drop unsupported symbols before placing it in
-    a record, and to see whether the value changed. Operates on one string;
-    to check a whole batch's rulebook compliance use ``validate_payment_scheme``.
-
-    Two character sets are supported via ``charset``:
-
-    * ``"SWIFT_X"`` (default, backward-compatible) - the basic set used in
-      most ISO 20022 / pain.001 fields. Delegates to
-      :func:`pain001.sanitize_to_charset`.
-    * ``"SWIFT_Z"`` - the SWIFT extended set, a strict superset of X that also
-      permits ``= ! " % & * < > ; { @ # _`` (used in narrative / envelope
-      fields). It does not permit ``|`` or ``}``.
-
-    In both cases accents are transliterated (``é`` -> ``e``) and any remaining
-    out-of-set character is replaced with a space. The result includes flags
-    for whether the original was already valid and whether it changed - useful
-    for surfacing the change to the user before writing it back to a record.
+    """Transliterate a single free-text string (such as a party name or
+    remittance line) into an ISO 20022 or SWIFT Latin character set by
+    NFKD-decomposing accents (for example e-acute to e) and replacing remaining
+    disallowed characters with spaces. Pick charset='SWIFT_X' (default basic
+    letters, digits, space, and standard punctuation) or charset='SWIFT_Z'
+    (extended narrative punctuation adding symbols like @, &, and #, while
+    still excluding vertical bars and closing braces). Pure in-memory operation
+    returning {"value", "sanitised", "was_valid", "changed"} for caller review;
+    for full-batch charset compliance, see validate_payment_scheme or
+    suggest_record_fix.
 
     Args:
         value: The text to sanitise.
@@ -372,21 +347,14 @@ def convert_mt101(
         ),
     ],
 ) -> list[dict] | dict:
-    """Convert a legacy SWIFT MT101 message into pain.001-ready records.
-
-    Use this to bridge the Nov-2025+ SWIFT MT→MX migration: parse an MT101
-    (*Request for Transfer*) into the flat records the other tools consume —
-    feed the result straight to ``validate_records`` /
-    ``validate_payment_scheme`` and then ``generate_message`` to emit
-    pain.001.001.09 XML. An MT101 can request many transfers (repeating
-    sequence B), so this returns *one record per transaction*. Operates on
-    the supplied text only; no file is read or written.
-
-    Wraps :func:`pain001_loader_mt101.loader.parse_mt101`. Sequence-A
-    ordering-customer / account-servicing fields apply to every transaction
-    unless a sequence-B block overrides them; fields the MT101 does not
-    carry are synthesised to schema defaults (``payment_method`` ``"TRF"``,
-    ``service_level_code`` ``"SEPA"``, etc.).
+    """Parse a legacy SWIFT MT101 Request for Transfer text payload (either a
+    bare ':tag:' field block or a '{4:...-}' envelope with one or more
+    Sequence-B transfers) into flat pain.001 record dicts. Applies Sequence-A
+    header defaults across each Sequence-B transaction in memory without
+    touching the filesystem, returning one dict per transfer or {"error": ...}
+    if mandatory tags (:20:, :30:, :21:, :32B:, beneficiary) are missing. Pass
+    the resulting records to validate_records and generate_message; for
+    pain.001 edition upgrades, see migrate_records.
 
     Args:
         mt101_text: The MT101 payload as a string.

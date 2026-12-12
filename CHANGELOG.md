@@ -9,6 +9,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Restore multi-sentence behavioural semantics, error-return guarantees, and
+  explicit sibling-tool disambiguation across all 24 registered MCP tool lead
+  descriptions (and regenerated `docs/tools.md`) while keeping every tool
+  within `passmcp`'s 500-token per-tool and 10,000-token total catalogue
+  budgets, lifting Glama TDQS tool-definition quality back to Grade A.
+
 ## [0.0.98] - 2026-12-11
 
 ### Changed

@@ -38,7 +38,10 @@ from pain001_mcp._shapes import CommitPaymentBatchResult, StagedBatchResult
 
 @dataclass
 class _StagedOrder:
-    """Internal representation of a staged payment order awaiting authorization."""
+    """Internal representation of a staged payment order awaiting
+    authorization.
+
+    """
 
     stage_id: str
     confirmation_token: str
@@ -66,7 +69,7 @@ _GENERIC_REMITTANCE = {"payment", "invoice", "transfer"}
 
 _StagedRecords = Annotated[
     list[dict],
-    Field(description=_RECORDS_FIELD_GUIDE, examples=[[{"currency": "EUR"}]]),
+    Field(description=_RECORDS_FIELD_GUIDE),
 ]
 _StageId = Annotated[
     str,
@@ -272,18 +275,9 @@ def stage_payment_batch(
     records: _StagedRecords,
     scheme: _OptionalSchemeProfile = None,
 ) -> StagedBatchResult:
-    """Stage a payment batch for simulation and a confirmed commit.
-
-    Creates an in-memory staged payment order with zero fund movement and
-    a 1-hour expiration window. Computes:
-
-    1. Schema validation against the message type's JSON Schema.
-    2. Optional scheme compliance verification (SEPA, BACS, etc.).
-    3. Multi-currency control sums and fee estimation.
-    4. Multi-factor risk scoring (detecting duplicates, high transaction
-       amounts, and generic remittance narratives).
-    5. In-memory XML compilation and SHA-256 fingerprinting.
-    6. A confirmation token that commit_payment_batch requires.
+    """Stage validated payment dicts in memory (1h TTL) with risk/fee scores,
+    XML SHA-256, and a confirmation_token (or {"error": ...}). Step 1 for
+    simulate_clearing and commit_payment_batch.
 
     Args:
         message_type: A supported ISO 20022 pain message type.
@@ -327,13 +321,17 @@ def commit_payment_batch(
     confirmation_token: _ConfirmationToken,
     output_file_path: _OutputFilePath = None,
 ) -> CommitPaymentBatchResult:
-    """Commit a staged payment batch with its confirmation token.
-
-    Verifies the stage ID and validates the secondary confirmation token
-    using constant-time cryptographic comparison (preventing timing attacks).
-    Transitions the order status from 'staged' to 'committed'. Optionally
-    writes a new ``.xml`` file inside the output directory (see
-    ``_output.py``). The token guards against an accidental commit only.
+    """Finalize an uncommitted payment batch from stage_payment_batch by
+    verifying its stage_id and single-use confirmation_token in constant time,
+    marking the batch committed, and optionally writing its XSD-validated .xml
+    file atomically inside the confined output directory (output_file_path
+    under PAIN001_MCP_OUTPUT_DIR or working directory). Non-idempotent terminal
+    step: committing consumes the staged order so subsequent commits or
+    simulate_clearing calls on that stage_id return {"error": ...} (expired,
+    missing, invalid-token, or path-escape calls also return {"error": ...}
+    without writing). Run stage_payment_batch first (and optionally
+    simulate_clearing), or prefer simulate_payment_batch and generate_message
+    when no disk commit gate is needed.
 
     Args:
         stage_id: Staging identifier from stage_payment_batch.

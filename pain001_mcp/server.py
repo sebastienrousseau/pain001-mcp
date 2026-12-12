@@ -169,10 +169,10 @@ server.tool(title="Parse pain.002 status report file", annotations=_FS_READ)(
     parse_pain002
 )
 server.tool(
-    title="List scheme profiles or validate against rulebook",
+    title="Check scheme rules",
     annotations=_PURE_READ,
 )(validate_payment_scheme)
-server.tool(title="Simulate payment batch", annotations=_PURE_READ)(
+server.tool(title="Simulate batch", annotations=_PURE_READ)(
     simulate_payment_batch
 )
 server.tool(title="Migrate records between versions", annotations=_PURE_READ)(
@@ -196,11 +196,11 @@ server.tool(
 server.tool(
     title="List faces or project pain.001 into a face", annotations=_PURE_READ
 )(project_face)
-server.tool(title="Check an existing payment file", annotations=_PURE_READ)(
+server.tool(title="Check payment XML", annotations=_PURE_READ)(
     check_payment_file
 )
 server.tool(
-    title="Stage payment batch",
+    title="Stage batch",
     annotations=_MUTATING_SAFE,
 )(stage_payment_batch)
 server.tool(

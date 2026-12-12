@@ -63,28 +63,18 @@ def generate_message(
     ],
     identifier_checks: _IdentifierChecks = True,
 ) -> str:
-    """Generate a validated ISO 20022 pain XML message from in-memory records.
-
-    This is the primary generation tool: pass records you already hold in
-    memory. Use ``generate_message_from_file`` when the data lives in a CSV
-    on disk, and ``generate_message_async`` for very large batches you want
-    to run off the event loop. The result is XSD-validated before return; no
-    file is written.
-
-    Records are normalized before rendering: 'amount'/'currency' aliases,
-    JSON booleans, and bare 'YYYY-MM-DD' dates are accepted, and
-    nb_of_txs/ctrl_sum are computed from the records. On failure the
-    ``{"error": ...}`` payload lists every missing or invalid field at
-    once. The records are validated first exactly as ``validate_records``
-    and the pain001 CLI validate them (row contract, every IBAN and BIC
-    unless ``identifier_checks`` is false, one payment information
-    block, the JSON Schema); values are never coerced.
-
-    Returns the validated XML document as a string, or a JSON-encoded
-    ``{"error": ..., "issues": [...]}`` payload if generation fails;
-    ``issues`` (present when the validation refused the rows) lists each
-    finding's ``line``, ``column``, ``P001-E...`` ``code`` and
-    ``message``.
+    """Render an XSD-validated ISO 20022 pain.001 or pain.008 XML string
+    synchronously from in-memory flat payment dicts for message_type (such as
+    'pain.001.001.09' or alias 'pain.001'). Normalizes ergonomic aliases
+    ('amount'/'currency', bare 'YYYY-MM-DD' dates, boolean batch_booking),
+    computes transaction counts and control sums, runs full row and IBAN/BIC
+    validation (unless identifier_checks=False), and verifies the output
+    against the official XSD without writing to disk; on any fault, returns a
+    JSON string {"error": ..., "issues": [...]} listing all findings at once.
+    Choose this for interactive in-memory batches; prefer
+    generate_message_async for large batches off the event loop,
+    generate_message_from_file for local data files, or stage_payment_batch for
+    dual-control file commits.
 
     Args:
         message_type: A supported ISO 20022 pain message type.
@@ -116,18 +106,15 @@ async def generate_message_async(
     ],
     identifier_checks: _IdentifierChecks = True,
 ) -> str:
-    """Generate validated pain XML off the event loop, for large batches.
-
-    Behaves exactly like ``generate_message`` but runs the synchronous
-    renderer in a worker thread so an agent can interleave a long
-    generation with other tool calls. Use ``generate_message`` for small
-    or interactive batches; use this only when the record count is large
-    enough that blocking would matter.
-
-    Validates in a worker thread, then delegates to
-    :func:`pain001.async_adapter.generate_xml_string_async`. Returns the
-    validated XML, or the same JSON-encoded ``{"error", "issues"?}``
-    payload as ``generate_message``.
+    """Render an XSD-validated ISO 20022 pain.001 or pain.008 XML string in a
+    background worker thread so large in-memory record batches do not block
+    concurrent requests on the asyncio event loop. Accepts the same record
+    aliases, message_type values, and identifier_checks flag as
+    generate_message, validates every row and the emitted XML against the
+    official XSD without writing files, and returns either the XML string or a
+    JSON {"error": ..., "issues": [...]} payload listing all findings. Choose
+    generate_message for small interactive batches, or
+    generate_message_from_file when rows live on disk.
 
     Args:
         message_type: A supported ISO 20022 pain message type.
@@ -160,14 +147,14 @@ def generate_message_from_file(
         ),
     ],
 ) -> str:
-    """Generate validated pain XML from a payment data file on the local disk.
-
-    Use this when the records live in a file rather than in memory; if
-    you already have them as dicts, call ``generate_message``. The file
-    is read and validated by the core's own loader and validation
-    ladder, exactly as ``pain001 generate`` reads it, so the same
-    path-safety guards apply and the same files are refused; an issue's
-    ``line`` is the file's line (a CSV header is line 1).
+    """Generate an XSD-validated ISO 20022 pain XML string from a payment data
+    file on disk (.csv, .db, .json, .jsonl, or .parquet; see
+    list_supported_formats) confined under the working directory for
+    message_type. Enforces path-confinement, row-contract, IBAN/BIC, JSON
+    Schema, and XSD checks without writing output files, reporting CSV or
+    source line numbers inside a JSON {"error": ..., "issues": [...]} string on
+    failure. Choose this when payment rows reside on disk; for in-memory dicts,
+    prefer generate_message or generate_message_async.
 
     Args:
         message_type: A supported ISO 20022 pain message type.
@@ -200,14 +187,14 @@ def validate_xml_against_schema(
     ],
     message_type: _MessageType,
 ) -> XsdResult:
-    """Validate a raw pain.001 / pain.008 XML string against its official XSD.
-
-    Use this to check XML you already have as a string (e.g. received from
-    another system) without touching the filesystem. To validate records
-    *before* they become XML, use ``validate_records``; to parse a statement
-    or status-report file, use ``parse_camt053`` / ``parse_pain002``.
-
-    Wraps :func:`pain001.xml.validate_via_xsd.validate_xml_string_via_xsd`.
+    """Validate an in-memory pain.001 or pain.008 XML string strictly against
+    the bundled official ISO 20022 XSD for the specified message_type (such as
+    'pain.001.001.09'). Pure closed-world XSD structural check with no
+    filesystem I/O, returning {"valid": bool, "message_type": str} plus an
+    "error" diagnostic when valid is False or message_type is unknown. Choose
+    check_payment_file when you also need cross-element business rules, scheme
+    profiles, or automatic namespace detection; for pre-XML flat records, see
+    validate_records.
 
     Args:
         xml_content: The XML document as a string.
