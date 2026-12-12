@@ -37,6 +37,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `Pinned-Dependencies`).
 - Remove unused `_SCHEME_PROFILE_LIST` module constant in
   `pain001_mcp/_common.py` (CodeQL `py/unused-global-variable`).
+- Declare handshake fallback revisions (`2025-11-25` through `2024-11-05`) in
+  `server/discover` `supportedVersions` over Streamable HTTP while keeping
+  `stdio` discovery stateless-only, and serve SEP-2164 missing-resource
+  `-32602` replies (`error.data.uri`) with HTTP `200` in
+  `pain001_mcp/_mcp_compat.py` (`passmcp` `protocol.deprecated_features` and
+  `protocol.unknown_resource`).
 
 ## [0.0.97] - 2026-12-11
 

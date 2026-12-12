@@ -161,3 +161,104 @@ def test_compact_catalogue_handles_edge_nodes() -> None:
     assert DummyManager._tools["t"].parameters == {
         "items": [{"type": "string"}]
     }
+
+
+def test_streamable_http_declares_handshake_versions() -> None:
+    """Streamable HTTP declares handshake fallback revisions in server/discover."""
+    if compat.MCP_MAJOR < 2:  # pragma: no cover
+        return
+
+    from starlette.testclient import TestClient
+
+    meta = {
+        "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+        "io.modelcontextprotocol/clientCapabilities": {},
+    }
+    headers = {
+        "Accept": "application/json, text/event-stream",
+        "MCP-Protocol-Version": "2026-07-28",
+        "Mcp-Method": "server/discover",
+    }
+    with TestClient(
+        server.streamable_http_app(), base_url="http://127.0.0.1:8000"
+    ) as client:
+        disc = client.post(
+            "/mcp",
+            headers=headers,
+            json={
+                "jsonrpc": "2.0",
+                "id": 1,
+                "method": "server/discover",
+                "params": {"_meta": meta},
+            },
+        )
+        assert disc.status_code == 200
+        versions = disc.json()["result"]["supportedVersions"]
+        assert "2026-07-28" in versions
+        assert "2025-11-25" in versions
+
+    class _StdioCtx:
+        request = None
+        protocol_version = "2026-07-28"
+
+    entry = server._lowlevel_server._request_handlers["server/discover"]
+    stdio_res = asyncio.run(entry.handler(_StdioCtx(), None))
+    assert stdio_res.supported_versions == ["2026-07-28"]
+
+
+def test_streamable_http_sep2164_unknown_resource_returns_200() -> None:
+    """SEP-2164 missing-resource -32602 answers HTTP 200 while envelope errors stay 400."""
+    if compat.MCP_MAJOR < 2:  # pragma: no cover
+        return
+
+    from starlette.testclient import TestClient
+
+    meta = {
+        "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+        "io.modelcontextprotocol/clientCapabilities": {},
+    }
+    base_headers = {
+        "Accept": "application/json, text/event-stream",
+        "MCP-Protocol-Version": "2026-07-28",
+    }
+    with TestClient(
+        server.streamable_http_app(), base_url="http://127.0.0.1:8000"
+    ) as client:
+        missing = client.post(
+            "/mcp",
+            headers={
+                **base_headers,
+                "Mcp-Method": "resources/read",
+                "Mcp-Name": "passmcp://no-such-resource",
+            },
+            json={
+                "jsonrpc": "2.0",
+                "id": 2,
+                "method": "resources/read",
+                "params": {
+                    "uri": "passmcp://no-such-resource",
+                    "_meta": meta,
+                },
+            },
+        )
+        assert missing.status_code == 200
+        err = missing.json()["error"]
+        assert err["code"] == -32602
+        assert err["data"] == {"uri": "passmcp://no-such-resource"}
+
+        bad_meta = client.post(
+            "/mcp",
+            headers={**base_headers, "Mcp-Method": "tools/list"},
+            json={
+                "jsonrpc": "2.0",
+                "id": 3,
+                "method": "tools/list",
+                "params": {
+                    "_meta": {
+                        "io.modelcontextprotocol/protocolVersion": "2026-07-28"
+                    }
+                },
+            },
+        )
+        assert bad_meta.status_code == 400
+        assert bad_meta.json()["error"]["code"] == -32602
